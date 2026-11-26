@@ -190,7 +190,7 @@ type User struct {
 	Email string
 }
 
-type CreateThingParams struct {
+type CreateThingParams struct { //!! this can have blank still
 	Address        string
 	Type           ThingsType
 	Description    string
@@ -207,6 +207,7 @@ type CreateThingParams struct {
 	CreatorID      uint32
 }
 
+// !! check here if any types have things that are required..
 // ValidateCreateThingsParams confirms that the necessary fields in the Thing are valid.
 func ValidateCreateThingsParams(thing CreateThingParams) error { //nolint:gocyclo,funlen
 	if thing.Address == "" {
@@ -245,7 +246,7 @@ func ValidateCreateThingsParams(thing CreateThingParams) error { //nolint:gocycl
 	return nil
 }
 
-type Thing struct {
+type Thing struct { // !! specific fields replace in this struct
 	// ID is the unique (auto-increment) id of the temporary thing.
 	ID uint32
 	// CreatorID is the id of the user who create the temporary thing

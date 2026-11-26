@@ -130,6 +130,20 @@ func (s *Server) getThingsWithSubscription(c *gin.Context, subscribed bool) {
 
 		return
 	}
+	//!!
+
+	type A struct {
+		Things     []database.Thing
+		Type       string
+		Subscribed bool
+		SortBy     string
+		SortOrder  int
+	}
+
+	// a := A{
+	// 	Things: result.Things,
+	// 	Type: "",
+	// }
 
 	c.HTML(http.StatusOK, "templates/things.html", result.Things)
 }

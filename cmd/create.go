@@ -83,7 +83,7 @@ If applicable, the following flags can also be supplied with strings:
 This command can only be used by the person who started the server.
 The creator field will default to the user who started the server.`,
 
-	RunE: func(cmd *cobra.Command, args []string) error { //nolint: revive
+	RunE: func(cmd *cobra.Command, args []string) error { //nolint:revive
 		var url, cert, typ, creationDate, remove string
 
 		var thing database.CreateThingParams
@@ -175,5 +175,4 @@ func init() { //nolint:funlen
 	createCmd.MarkFlagRequired("name")          //nolint:errcheck
 	createCmd.MarkFlagRequired("reason")        //nolint:errcheck
 	createCmd.MarkFlagRequired("requestSource") //nolint:errcheck
-	createCmd.MarkFlagRequired("version")       //nolint:errcheck
 }
