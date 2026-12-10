@@ -28,7 +28,8 @@
 package server
 
 import (
-	"bytes"
+	"encoding/json"
+	"strings"
 
 	"github.com/wtsi-hgi/tt/database"
 )
@@ -39,14 +40,13 @@ const sseThingsEventName = "thingsSSE"
 // thing via the thing.html template. Otherwise, in a goroutine, sends the Thing
 // html on the channel that replicates it to all SSE listeners.
 func (s *Server) broadcastNewThing(thing *database.Thing) error {
-	var renderedOutput bytes.Buffer
+	var renderedOutput strings.Builder
 
-	err := s.rootTemplate.ExecuteTemplate(&renderedOutput, "templates/new_thing.html", thing)
-	if err != nil {
+	if err := json.NewEncoder(&renderedOutput).Encode(thing); err != nil {
 		return err
 	}
 
-	err = s.SSEBroadcast(sseThingsEventName, renderedOutput.String())
+	err := s.SSEBroadcast(sseThingsEventName, renderedOutput.String())
 	s.Logger.Printf("broadcastNewThing called, got err %s sending %s", err, renderedOutput.String())
 
 	return err

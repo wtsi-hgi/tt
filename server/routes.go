@@ -79,9 +79,10 @@ const (
 )
 
 // pageRoot takes no user input; it's for the overall main html page at /.
-func (s *Server) pageRoot(c *gin.Context) {
-	c.HTML(http.StatusOK, "templates/root.html", nil)
-}
+// func (s *Server) pageRoot(c *gin.Context) {
+// 	c.HTML(http.StatusOK, "templates/root.html", nil)
+// 	fmt.Println(c.Errors)
+// }
 
 // getThings returns table rows for each Thing in the database. User can supply
 // url query values to /things? to alter which and how these are returned:
@@ -95,11 +96,12 @@ func (s *Server) pageRoot(c *gin.Context) {
 //
 // page=<int>&per_page=<int> : get a particular page of results, where each page
 // has per_page Things. Page defaults to 1, and per_page defaults to 50.
-func (s *Server) getThings(c *gin.Context) {
-	s.getThingsWithSubscription(c, false)
-}
 
-func (s *Server) getThingsWithSubscription(c *gin.Context, subscribed bool) {
+// func (s *Server) getThings(c *gin.Context) {
+// 	s.getThingsWithSubscription(c, false)
+// }
+
+func (s *Server) getThings(c *gin.Context) {
 	username := c.Query("username")
 	if username == "" {
 		user := s.GetUser(c)
@@ -110,8 +112,13 @@ func (s *Server) getThingsWithSubscription(c *gin.Context, subscribed bool) {
 		return
 	}
 
+	sub, err := strconv.ParseBool(c.Query("subscribed"))
+	if err != nil {
+		sub = false
+	}
+
 	filter, err := database.NewGetThingsParams(c.Query("type"), c.Query("sort"), c.Query("dir"), c.Query("page"),
-		c.Query("per_page"), username, subscribed)
+		c.Query("per_page"), username, sub)
 	if err != nil {
 		c.AbortWithError(http.StatusBadRequest, err) //nolint: errcheck
 
@@ -125,27 +132,7 @@ func (s *Server) getThingsWithSubscription(c *gin.Context, subscribed bool) {
 		return
 	}
 
-	if c.Request.Header.Get("Accept") == jsonType {
-		c.JSON(http.StatusOK, result.Things)
-
-		return
-	}
-	//!!
-
-	type A struct {
-		Things     []database.Thing
-		Type       string
-		Subscribed bool
-		SortBy     string
-		SortOrder  int
-	}
-
-	// a := A{
-	// 	Things: result.Things,
-	// 	Type: "",
-	// }
-
-	c.HTML(http.StatusOK, "templates/things.html", result.Things)
+	c.JSON(http.StatusOK, result.Things)
 }
 
 // getThingByID returns the row in the Things table in the database. The id of
@@ -170,13 +157,7 @@ func (s *Server) getThingByID(c *gin.Context) {
 		return
 	}
 
-	if c.Request.Header.Get("Accept") == jsonType {
-		c.JSON(http.StatusOK, result)
-
-		return
-	}
-
-	c.HTML(http.StatusOK, "templates/things.html", result)
+	c.JSON(http.StatusOK, result)
 }
 
 // postThing posts all required fields of a Thing to /things, along with Creator
@@ -357,18 +338,13 @@ func (s *Server) getUser(c *gin.Context) {
 func (s *Server) getUserByName(c *gin.Context, username string) {
 	result, err := s.db.GetUserByName(username)
 	if err != nil {
+		// fmt.Println(err)
 		c.AbortWithError(http.StatusInternalServerError, err) //nolint: errcheck
 
 		return
 	}
 
-	if c.Request.Header.Get("Accept") == jsonType {
-		c.JSON(http.StatusOK, result)
-
-		return
-	}
-
-	c.HTML(http.StatusOK, "templates/things.html", result)
+	c.JSON(http.StatusOK, result)
 }
 
 func (s *Server) getUserByID(c *gin.Context, uID string) {
@@ -386,13 +362,7 @@ func (s *Server) getUserByID(c *gin.Context, uID string) {
 		return
 	}
 
-	if c.Request.Header.Get("Accept") == jsonType {
-		c.JSON(http.StatusOK, result)
-
-		return
-	}
-
-	c.HTML(http.StatusOK, "templates/things.html", result)
+	c.JSON(http.StatusOK, result)
 }
 
 func (s *Server) getSubscribers(c *gin.Context) {
@@ -412,17 +382,7 @@ func (s *Server) getSubscribers(c *gin.Context) {
 		return
 	}
 
-	if c.Request.Header.Get("Accept") == jsonType {
-		c.JSON(http.StatusOK, result)
-
-		return
-	}
-
-	c.HTML(http.StatusOK, "templates/things.html", result)
-}
-
-func (s *Server) getSubscriptions(c *gin.Context) {
-	s.getThingsWithSubscription(c, true)
+	c.JSON(http.StatusOK, result)
 }
 
 func (s *Server) postSubscription(c *gin.Context) {
@@ -512,13 +472,7 @@ func toggleSubTemplate(c *gin.Context, s *Server, subPost database.NewSubscripti
 
 	t.Subscribed = subscribed
 
-	if c.Request.Header.Get("Accept") == jsonType {
-		c.Status(http.StatusNoContent)
-
-		return err
-	}
-
-	c.HTML(http.StatusOK, "templates/subscribe.html", t)
+	c.Status(http.StatusNoContent)
 
 	return nil
 }

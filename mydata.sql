@@ -39,7 +39,7 @@ CREATE TABLE `subscribers` (
 
 LOCK TABLES `subscribers` WRITE;
 /*!40000 ALTER TABLE `subscribers` DISABLE KEYS */;
-INSERT INTO `subscribers` VALUES (1,1);
+INSERT INTO `subscribers` VALUES (1,1),(2,2),(2,3),(2,4),(2,5),(2,6);
 /*!40000 ALTER TABLE `subscribers` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -71,7 +71,7 @@ CREATE TABLE `things` (
   `creation_date` bigint NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `address` (`address`(170),`type`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -80,7 +80,7 @@ CREATE TABLE `things` (
 
 LOCK TABLES `things` WRITE;
 /*!40000 ALTER TABLE `things` DISABLE KEYS */;
-INSERT INTO `things` VALUES (1,1,'address','resource',1795619642,'desc','reason',31622400,0,0,0,'ResourceName','MIT','2','example.com','command line','Jira',86400);
+INSERT INTO `things` VALUES (1,1,'address','resource',1795700959,'desc','reason',31622400,0,0,0,'ResourceName','MIT','2','example.com','command line','Jira',86400),(2,2,'place/file','file',1795701570,'desc of file','n/a!',1795824000,0,0,0,'File','n/a','26','URL','n/a','Jira',0),(3,2,'somewhere','dir',1795701677,'lots of files','you tell me ',1796342400,0,0,0,'Lots Of Files','n/a','1','n/a','n/a','Jira',0),(4,2,'irods','irods',1795701707,'irods','irods',1794355200,0,0,0,'irods','n/a','2','n/a','n/a','Jira',0),(5,2,'s3','s3',1795701756,'s3','reason',1795824000,0,0,0,'my s3 bucket','n/a','1','n/a','n/a','Jira',0),(6,2,'place','openstack',1795701817,'openstack','n/a',1795737600,0,0,0,'openstack ','n/a','5','n/a','','Jira',0);
 /*!40000 ALTER TABLE `things` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -98,7 +98,7 @@ CREATE TABLE `users` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`),
   UNIQUE KEY `email` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -107,7 +107,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'user1','user1@example.com');
+INSERT INTO `users` VALUES (1,'user1','user1@example.com'),(2,'af35','af35@sanger.ac.uk');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -120,4 +120,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-25 15:23:58
+-- Dump completed on 2026-11-26 14:05:19

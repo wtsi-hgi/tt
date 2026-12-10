@@ -39,7 +39,10 @@ import (
 )
 
 func TestClient(t *testing.T) {
+	serverCert, serverKey, err := gas.CreateTestCert(t)
 	Convey("Given a started Server and connected Client", t, func() {
+		So(err, ShouldBeNil)
+
 		home := os.Getenv("XDG_STATE_HOME")
 
 		Reset(func() { t.Setenv("XDG_STATE_HOME", home) })
@@ -47,9 +50,6 @@ func TestClient(t *testing.T) {
 		fakeDir := t.TempDir()
 
 		t.Setenv("XDG_STATE_HOME", fakeDir)
-
-		serverCert, serverKey, err := gas.CreateTestCert(t)
-		So(err, ShouldBeNil)
 
 		mdb := newTestDB(t)
 		So(mdb.Reset(), ShouldBeNil)

@@ -231,21 +231,22 @@ func (c *Client) GetUserByID(id uint32) (*database.User, error) {
 func (c *Client) GetThings(filter *database.GetThingsParams) ([]database.Thing, error) {
 	things := []database.Thing{}
 
-	endPoint := EndPointAuthThings
-	if filter.OnlySubscribed {
-		endPoint = EndPointAuthSubscriber
-	}
+	// endPoint := EndPointAuthThings
+	// if filter.OnlySubscribed {
+	// 	endPoint = EndPointAuthSubscriber
+	// }
 
 	resp, err := c.request().SetHeader("Accept", "application/json").SetQueryParams(map[string]string{
-		"type":     string(filter.FilterOnType),
-		"page":     strconv.Itoa(filter.Page),
-		"per_page": strconv.Itoa(filter.ThingsPerPage),
-		"dir":      string(filter.OrderDirection),
-		"sort":     string(filter.OrderBy),
-		"username": filter.Username,
+		"type":       string(filter.FilterOnType),
+		"page":       strconv.Itoa(filter.Page),
+		"per_page":   strconv.Itoa(filter.ThingsPerPage),
+		"dir":        string(filter.OrderDirection),
+		"sort":       string(filter.OrderBy),
+		"username":   filter.Username,
+		"subscribed": strconv.FormatBool(filter.OnlySubscribed),
 	}).
 		SetResult(&things).
-		Get(endPoint)
+		Get(EndPointAuthThings)
 	if err != nil {
 		return nil, err
 	}

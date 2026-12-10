@@ -1,0 +1,112 @@
+
+.arrow {
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  vertical-align: middle;
+  background: currentColor;
+
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+    padding: 12;
+}
+
+.arrow.up {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 22V3M1.5 7.5L6 3l4.5 4.5'/%3E%3C/svg%3E");
+}
+
+.arrow.down {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 2v19M1.5 16.5L6 21l4.5-4.5'/%3E%3C/svg%3E");
+}
+
+.arrow:hover {
+  background: #5957c9;
+  color: #fff;
+}
+
+/* type options*/
+ul {
+  list-style: none;
+  margin: 2;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+li {
+  text-align: center;
+  padding: 6px 14px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s, color 0.15s;
+}
+.selected {
+  background: #95d7ff;
+
+}
+
+li:hover {
+  background: #468a50;
+  color: #fff;
+}
+
+/* buttons (including arrows) */
+button {
+  font: inherit;
+  padding: 6px 14px;
+  border: 1px solid #0c523084;
+  border-radius: 6px;
+  background: #97f6c3;
+  color: #050509;
+  cursor: pointer;
+
+}
+
+button:hover {
+  background: #5957c9;
+  color: #fff;
+}
+
+  button:active {
+            background-color: rgb(36, 174, 96);
+            transform: translateY(4px);
+        }
+/* table stuff */
+table {
+  border-collapse: collapse; 
+  width: 100%;
+  border-radius: 6px;
+
+}
+
+th, td {
+  padding: 8px 8px;
+  text-align: left;
+  border: 1px solid #ccc;  
+}
+
+th {
+  background: #f3f3fa;
+}
+
+tbody tr:hover {
+  background: #eeeefc;
+}
+
+label{
+display:inline-block;
+    width: 105px;
+text-align:right;
+}
+
+input{
+  padding: 8px 8px;
+  background: hsl(240, 100%, 97%);
+  white-space: nowrap;
+  text-align: center;
+  align-self: end;
+} 

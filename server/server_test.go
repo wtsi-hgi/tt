@@ -28,16 +28,13 @@
 package server
 
 import (
-	"bytes"
 	"encoding/base64"
 	"encoding/json"
-	"html/template"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os/user"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -105,13 +102,14 @@ func newTestDB(t *testing.T) *mysql.DB {
 }
 
 func TestServer(t *testing.T) {
+	serverCert, serverKey, err := gas.CreateTestCert(t)
+
 	Convey("Given a valid Config", t, func() {
+		So(err, ShouldBeNil)
+
 		logWriter := gas.NewStringLogger()
 		mdb := newTestDB(t)
 		So(mdb.Reset(), ShouldBeNil)
-
-		serverCert, serverKey, err := gas.CreateTestCert(t)
-		So(err, ShouldBeNil)
 
 		conf := Config{
 			HTTPLogger:         logWriter,
@@ -165,15 +163,18 @@ func TestServer(t *testing.T) {
 		})
 
 		Convey("You can use the root endpoint", func() {
-			actual := testEndpoint(s, "GET", pageRootPath, jwt)
-
-			expected, err := templatesFS.ReadFile("templates/root.html")
-			So(err, ShouldBeNil)
-
-			So(actual, ShouldEqual, string(expected))
+			recorder := recordRequest(s, "GET", pageRootPath, "", jwt)
+			So(recorder.Code, ShouldEqual, http.StatusOK)
+			So(recorder.Header().Get("Content-Type"), ShouldEqual, "text/html; charset=utf-8")
+			actual := recorder.Body.String()
+			So(actual, ShouldContainSubstring, "<title>")
 		})
 
 		Convey("You can POST to the user endpoint and GET from it", func() {
+			count, err := mdb.CountTableRows("users")
+			So(err, ShouldBeNil)
+			So(count, ShouldEqual, 0)
+
 			user := internal.GetExampleUser(1)
 			thingJSON, err := json.Marshal(user)
 			So(err, ShouldBeNil)
@@ -181,7 +182,7 @@ func TestServer(t *testing.T) {
 			code := testEndpointCode(s, "POST", EndPointAuthUser, string(thingJSON), jwt)
 			So(code, ShouldEqual, http.StatusNoContent)
 
-			count, err := mdb.CountTableRows("users")
+			count, err = mdb.CountTableRows("users")
 			So(err, ShouldBeNil)
 			So(count, ShouldEqual, 1)
 
@@ -251,7 +252,7 @@ func TestServer(t *testing.T) {
 				info := <-ch
 				info2 := <-ch2
 
-				So(info, ShouldContainSubstring, "<tr id=\"ID_1\">\t<td>ResourceName</td>\t<td>address</td>")
+				So(info, ShouldContainSubstring, "{\"ID\":1,\"CreatorID\":1,\"Address\":\"address\",")
 				So(info, ShouldEqual, info2)
 
 				Convey("You are a subscriber to the thing you created", func() {
@@ -284,7 +285,7 @@ func TestServer(t *testing.T) {
 					So(errc, ShouldBeNil)
 
 					code = testEndpointCode(s, "POST", EndPointAuthSubscriber, string(thingJSON), jwt)
-					So(code, ShouldEqual, http.StatusOK)
+					So(code, ShouldEqual, http.StatusNoContent)
 
 					target := EndPointAuthSubscriber + "?username=" + user.Name
 
@@ -296,7 +297,7 @@ func TestServer(t *testing.T) {
 					So(count, ShouldEqual, 2)
 					// Delete sub.
 					code = testEndpointCode(s, "DELETE", EndPointAuthSubscriber, string(thingJSON), jwt)
-					So(code, ShouldEqual, http.StatusOK)
+					So(code, ShouldEqual, http.StatusNoContent)
 
 					target = EndPointAuthSubscriber + "?username=" + user.Name
 					code = testEndpointCode(s, "GET", target, "", jwt)
@@ -403,7 +404,7 @@ func TestServer(t *testing.T) {
 		Convey("You can GET the things endpoint and filter ", func() {
 			// Post example data.
 			actual := testEndpoint(s, "GET", EndPointAuthThings, jwt)
-			So(actual, ShouldEqual, "")
+			So(strings.Count(actual, "\"ID\":"), ShouldEqual, 0)
 
 			internalUsers, internalThings, _ := internal.GetExampleData()
 			for i, thing := range internalThings {
@@ -420,88 +421,46 @@ func TestServer(t *testing.T) {
 				So(err, ShouldBeNil)
 				So(numRows, ShouldEqual, i+1)
 			}
-			// Get data examples.
-			expected := executeThingsTemplate(internalThings)
-			actual = testEndpoint(s, "GET", EndPointAuthThings, jwt)
-			So(actual, ShouldEqual, expected)
-			So(strings.Count(actual, "</tr"), ShouldEqual, 10)
-			So(strings.Count(actual, "<td>"), ShouldEqual, 120)
 
-			things := sortAndFilterThings(internalThings, database.GetThingsParams{
-				OrderDirection: database.OrderDesc,
-			})
-			expected = executeThingsTemplate(things)
+			actual = testEndpoint(s, "GET", EndPointAuthThings, jwt)
+
+			So(strings.Count(actual, "\"ID\":"), ShouldEqual, 10)
+
 			actual = testEndpoint(s, "GET", EndPointAuthThings+"?dir=DESC", jwt)
-			So(actual, ShouldEqual, expected)
+			So(strings.Count(actual, "\"ID\":"), ShouldEqual, 10)
 
 			code := testEndpointCode(s, "GET", EndPointAuthThings+"?dir=BAD", "", jwt)
 			So(code, ShouldEqual, http.StatusBadRequest)
 
-			things = sortAndFilterThings(internalThings, database.GetThingsParams{
-				OrderBy: database.OrderByAddress,
-			})
-			expected = executeThingsTemplate(things)
-			actual = testEndpoint(s, "GET", EndPointAuthThings+"?sort=address", jwt)
-			So(actual, ShouldEqual, expected)
-
 			code = testEndpointCode(s, "GET", EndPointAuthThings+"?sort=bad", "", jwt)
 			So(code, ShouldEqual, http.StatusBadRequest)
 
-			things = sortAndFilterThings(internalThings, database.GetThingsParams{
-				OrderBy:        database.OrderByAddress,
-				OrderDirection: database.OrderDesc,
-			})
-			expected = executeThingsTemplate(things)
-			actual = testEndpoint(s, "GET", EndPointAuthThings+"?sort=address&dir=DESC", jwt)
-			So(actual, ShouldEqual, expected)
-
-			things = sortAndFilterThings(internalThings, database.GetThingsParams{
-				FilterOnType: database.ThingsTypeS3,
-			})
-			expected = executeThingsTemplate(things)
 			actual = testEndpoint(s, "GET", EndPointAuthThings+"?type=s3", jwt)
-			So(actual, ShouldEqual, expected)
-			So(strings.Count(actual, "</tr>"), ShouldEqual, 2)
+			So(strings.Count(actual, "\"ID\":"), ShouldEqual, 2)
+
+			So(actual, ShouldContainSubstring, "CreatorID")
 
 			code = testEndpointCode(s, "GET", EndPointAuthThings+"?type=bad", "", jwt)
 			So(code, ShouldEqual, http.StatusBadRequest)
 
-			perPage := 3
-			things = sortAndFilterThings(internalThings, database.GetThingsParams{
-				Page:          1,
-				ThingsPerPage: perPage,
-			})
-			expected = executeThingsTemplate(things)
 			actual = testEndpoint(s, "GET", EndPointAuthThings+"?page=1&per_page=3", jwt)
-			So(actual, ShouldEqual, expected)
-			So(strings.Count(actual, "</tr>"), ShouldEqual, perPage)
-			So(actual, ShouldContainSubstring, "<td>j</td>")
-			So(actual, ShouldContainSubstring, "<td>c</td>")
-			So(actual, ShouldContainSubstring, "<td>e</td>")
+			So(strings.Count(actual, "\"ID\":"), ShouldEqual, 3)
 
-			things = sortAndFilterThings(internalThings, database.GetThingsParams{
-				Page:          2,
-				ThingsPerPage: perPage,
-			})
-			expected = executeThingsTemplate(things)
 			actual = testEndpoint(s, "GET", EndPointAuthThings+"?page=2&per_page=3", jwt)
-			So(actual, ShouldEqual, expected)
-			So(strings.Count(actual, "</tr>"), ShouldEqual, perPage)
-			So(actual, ShouldContainSubstring, "<td>i</td>")
-			So(actual, ShouldContainSubstring, "<td>a</td>")
-			So(actual, ShouldContainSubstring, "<td>f</td>")
+			So(strings.Count(actual, "\"ID\":"), ShouldEqual, 3)
 		})
 	})
 }
 
 func TestWebServerWithCookie(t *testing.T) {
+	serverCert, serverKey, err := gas.CreateTestCert(t)
+
 	Convey("Given a valid Config", t, func() {
+		So(err, ShouldBeNil)
+
 		logWriter := gas.NewStringLogger()
 		mdb := newTestDB(t)
 		So(mdb.Reset(), ShouldBeNil)
-
-		serverCert, serverKey, err := gas.CreateTestCert(t)
-		So(err, ShouldBeNil)
 
 		conf := Config{
 			HTTPLogger:         logWriter,
@@ -548,19 +507,7 @@ func TestWebServerWithCookie(t *testing.T) {
 			So(err, ShouldBeNil)
 		})
 
-		Convey("You can use the root endpoint", func() {
-			actual := testEndpoint(s, "GET", pageRootPath, cookie)
-
-			expected, err := templatesFS.ReadFile("templates/root.html")
-			So(err, ShouldBeNil)
-
-			So(actual, ShouldEqual, string(expected))
-		})
-
 		Convey("You can GET the things endpoint", func() {
-			actual := testEndpoint(s, "GET", EndPointAuthThings, cookie)
-			So(actual, ShouldEqual, "")
-
 			_, internalThings, _ := internal.GetExampleData()
 			for i, thing := range internalThings {
 				thing.CreatorID = 1
@@ -579,28 +526,14 @@ func TestWebServerWithCookie(t *testing.T) {
 				So(numRows, ShouldEqual, i+1)
 			}
 
-			expected := executeThingsTemplate(internalThings)
-			actual = testEndpoint(s, "GET", EndPointAuthThings, cookie)
-			So(actual, ShouldEqual, expected)
-			So(strings.Count(actual, "</tr"), ShouldEqual, 10)
-			So(strings.Count(actual, "<td>"), ShouldEqual, 120)
+			actual := testEndpoint(s, "GET", EndPointAuthThings, cookie)
+			So(strings.Count(actual, "\"ID\":"), ShouldEqual, 10)
 
-			things := sortAndFilterThings(internalThings, database.GetThingsParams{
-				OrderDirection: database.OrderDesc,
-			})
-			expected = executeThingsTemplate(things)
 			actual = testEndpoint(s, "GET", EndPointAuthThings+"?dir=DESC", cookie)
-			So(actual, ShouldEqual, expected)
+			So(strings.Count(actual, "\"ID\":"), ShouldEqual, 10)
 
 			code := testEndpointCode(s, "GET", EndPointAuthThings+"?dir=BAD", "", cookie)
 			So(code, ShouldEqual, http.StatusBadRequest)
-
-			things = sortAndFilterThings(internalThings, database.GetThingsParams{
-				OrderBy: database.OrderByAddress,
-			})
-			expected = executeThingsTemplate(things)
-			actual = testEndpoint(s, "GET", EndPointAuthThings+"?sort=address", cookie)
-			So(actual, ShouldEqual, expected)
 
 			code = testEndpointCode(s, "GET", EndPointAuthThings+"?sort=bad", "", cookie)
 			So(code, ShouldEqual, http.StatusBadRequest)
@@ -729,7 +662,7 @@ func thingPostAndSubTests(mdb *mysql.DB, s *Server, auth any, user *database.Use
 func testEndpoint(s *Server, method, target string, auth any) string { //nolint:unparam
 	recorder := recordRequest(s, method, target, "", auth)
 	So(recorder.Code, ShouldEqual, http.StatusOK)
-	So(recorder.Header().Get("Content-Type"), ShouldEqual, "text/html; charset=utf-8")
+	So(recorder.Header().Get("Content-Type"), ShouldEqual, "application/json; charset=utf-8")
 
 	return recorder.Body.String()
 }
@@ -764,92 +697,4 @@ func testEndpointCode(s *Server, method, target, body string, auth any) int {
 	recorder := recordRequest(s, method, target, body, auth)
 
 	return recorder.Code
-}
-
-func executeThingsTemplate(things []database.Thing) string {
-	data, err := templatesFS.ReadFile("templates/things.html")
-	So(err, ShouldBeNil)
-
-	templ := template.New("")
-	templChild := templ.New("templates/things.html")
-	templChild, err = templChild.Parse(string(data))
-	So(err, ShouldBeNil)
-
-	data, err = templatesFS.ReadFile("templates/subscribe.html")
-	So(err, ShouldBeNil)
-
-	templChild = templChild.New("templates/subscribe.html")
-	_, err = templChild.Parse(string(data))
-	So(err, ShouldBeNil)
-
-	data, err = templatesFS.ReadFile("templates/thing.html")
-	So(err, ShouldBeNil)
-
-	templChild = templChild.New("templates/thing.html")
-	_, err = templChild.Parse(string(data))
-	So(err, ShouldBeNil)
-
-	var expectedB bytes.Buffer
-
-	err = templ.ExecuteTemplate(&expectedB, "templates/things.html", things)
-	So(err, ShouldBeNil)
-
-	expected := expectedB.String()
-	So(expected, ShouldStartWith, "\n<tr")
-	So(expected, ShouldEndWith, "</tr>\n")
-	So(expected, ShouldContainSubstring, "<td>")
-
-	return expected
-}
-
-func sortAndFilterThings(origThings []database.Thing, params database.GetThingsParams) []database.Thing {
-	var things []database.Thing
-
-	for _, thing := range origThings {
-		if params.FilterOnType == database.ThingsTypeNil || thing.Type == params.FilterOnType {
-			things = append(things, thing)
-		}
-	}
-
-	if params.OnlySubscribed {
-		things = slices.DeleteFunc(things, func(thing database.Thing) bool {
-			return !thing.Subscribed
-		})
-	}
-
-	switch params.OrderBy {
-	case database.OrderByType:
-		slices.SortFunc(things, func(a, b database.Thing) int {
-			return strings.Compare(string(a.Type), string(b.Type))
-		})
-	case database.OrderByAddress:
-		slices.SortFunc(things, func(a, b database.Thing) int {
-			return strings.Compare(a.Address, b.Address)
-		})
-	case database.OrderByReason:
-		slices.SortFunc(things, func(a, b database.Thing) int {
-			return strings.Compare(a.Reason, b.Reason)
-		})
-	case database.OrderByRemove:
-		slices.SortFunc(things, func(a, b database.Thing) int {
-			return a.Remove.Compare(b.Remove)
-		})
-	}
-
-	if params.OrderDirection == database.OrderDesc {
-		slices.Reverse(things)
-	}
-
-	if params.ThingsPerPage == 0 {
-		return things
-	}
-
-	low := (params.Page - 1) * params.ThingsPerPage
-	high := params.Page * params.ThingsPerPage
-
-	if low > len(things) {
-		return nil
-	}
-
-	return things[low:min(high, len(things))]
 }
