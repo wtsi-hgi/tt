@@ -31,7 +31,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/go-resty/resty/v2"
 	gas "github.com/wtsi-hgi/go-authserver"
@@ -42,7 +44,87 @@ const (
 	ErrInvalidInput     = Error("Invalid input")
 	ErrInternal         = Error("internal error")
 	serverTokenBasename = ".tt.token"
+	ErrBadOrderBy       = Error("Order by is invalid")
 )
+
+type OrderBy string
+
+const (
+	OrderByAddress OrderBy = "address"
+	OrderByType    OrderBy = "type"
+	OrderByReason  OrderBy = "reason"
+	OrderByRemove  OrderBy = "remove"
+)
+
+// NewOrderBy converts the given str to an OrderBy, but only if it matches
+// one of the allowed OrderBy* constants. Returns an error if not. Blank str
+// returns the default OrderByRemove.
+func NewOrderBy(str string) (OrderBy, error) {
+	var orderBy OrderBy
+
+	switch OrderBy(str) {
+	case OrderByAddress:
+		orderBy = OrderByAddress
+	case OrderByType:
+		orderBy = OrderByType
+	case OrderByReason:
+		orderBy = OrderByReason
+	case "", OrderByRemove:
+		orderBy = OrderByRemove
+	default:
+		return "", ErrBadOrderBy
+	}
+
+	return orderBy, nil
+}
+
+type clientOpts struct {
+	// Pagination can also happen here.
+	// Filter        string
+	orderByColumn OrderBy
+	sortDirection int
+	filter        database.GetThingsParams
+}
+
+type ClientOpt func(*clientOpts) error
+
+func ClientSortBy(column string) ClientOpt {
+	return func(co *clientOpts) error {
+		orderBy, err := NewOrderBy(column)
+		co.orderByColumn = orderBy
+
+		return err
+	}
+}
+func ClientOrderBy(dir int) ClientOpt {
+	return func(co *clientOpts) error {
+		co.sortDirection = max(min(dir, 1), -1)
+
+		return nil
+	}
+}
+
+func ClientFilterByType(filterOnType database.ThingsType) ClientOpt {
+	return func(co *clientOpts) error {
+		co.filter.FilterOnType = filterOnType
+
+		return nil
+	}
+}
+func ClientUsername(username string) ClientOpt {
+	return func(co *clientOpts) error {
+		co.filter.Username = username
+
+		return nil
+	}
+}
+func ClientOnlySub() ClientOpt {
+	return func(co *clientOpts) error {
+		co.filter.OnlySubscribed = true
+
+		return nil
+	}
+}
 
 // Client is used to interact with the Server over the network, with
 // authentication.
@@ -228,22 +310,21 @@ func (c *Client) GetUserByID(id uint32) (*database.User, error) {
 }
 
 // GetThings gets optionally filtered Things from the database.
-func (c *Client) GetThings(filter *database.GetThingsParams) ([]database.Thing, error) {
+func (c *Client) GetThings(opts ...ClientOpt) ([]database.Thing, error) {
+	var co clientOpts
+
 	things := []database.Thing{}
 
-	// endPoint := EndPointAuthThings
-	// if filter.OnlySubscribed {
-	// 	endPoint = EndPointAuthSubscriber
-	// }
+	for _, opt := range opts {
+		if err := opt(&co); err != nil {
+			return nil, err
+		}
+	}
 
 	resp, err := c.request().SetHeader("Accept", "application/json").SetQueryParams(map[string]string{
-		"type":       string(filter.FilterOnType),
-		"page":       strconv.Itoa(filter.Page),
-		"per_page":   strconv.Itoa(filter.ThingsPerPage),
-		"dir":        string(filter.OrderDirection),
-		"sort":       string(filter.OrderBy),
-		"username":   filter.Username,
-		"subscribed": strconv.FormatBool(filter.OnlySubscribed),
+		"type":       string(co.filter.FilterOnType),
+		"username":   co.filter.Username,
+		"subscribed": strconv.FormatBool(co.filter.OnlySubscribed),
 	}).
 		SetResult(&things).
 		Get(EndPointAuthThings)
@@ -251,7 +332,32 @@ func (c *Client) GetThings(filter *database.GetThingsParams) ([]database.Thing, 
 		return nil, err
 	}
 
+	things = sortThings(things, co)
+
 	return things, responseToErr(resp)
+}
+
+func sortThings(things []database.Thing, co clientOpts) []database.Thing {
+	slices.SortFunc(things, func(a, b database.Thing) int {
+		switch co.orderByColumn {
+		case OrderByAddress:
+			return strings.Compare(a.Address, b.Address)
+		case OrderByType:
+			return strings.Compare(string(a.Type), string(b.Type))
+		case OrderByReason:
+			return strings.Compare(a.Reason, b.Reason)
+		case OrderByRemove:
+			return a.Remove.Compare(b.Remove)
+		}
+
+		return 0
+	})
+
+	if co.sortDirection == -1 {
+		slices.Reverse(things)
+	}
+
+	return things
 }
 
 // GetThingByID returns a thing given an ID.

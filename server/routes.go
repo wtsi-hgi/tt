@@ -117,8 +117,7 @@ func (s *Server) getThings(c *gin.Context) {
 		sub = false
 	}
 
-	filter, err := database.NewGetThingsParams(c.Query("type"), c.Query("sort"), c.Query("dir"), c.Query("page"),
-		c.Query("per_page"), username, sub)
+	filter, err := database.NewGetThingsParams(c.Query("type"), username, sub)
 	if err != nil {
 		c.AbortWithError(http.StatusBadRequest, err) //nolint: errcheck
 
