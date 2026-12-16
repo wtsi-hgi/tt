@@ -426,28 +426,10 @@ func TestServer(t *testing.T) {
 
 			So(strings.Count(actual, "\"ID\":"), ShouldEqual, 10)
 
-			// actual = testEndpoint(s, "GET", EndPointAuthThings+"?dir=DESC", jwt)
-			// So(strings.Count(actual, "\"ID\":"), ShouldEqual, 10)
-
-			// code := testEndpointCode(s, "GET", EndPointAuthThings+"?dir=BAD", "", jwt)
-			// So(code, ShouldEqual, http.StatusBadRequest)
-
-			// code = testEndpointCode(s, "GET", EndPointAuthThings+"?sort=bad", "", jwt)
-			// So(code, ShouldEqual, http.StatusBadRequest)
-
 			actual = testEndpoint(s, "GET", EndPointAuthThings+"?type=s3", jwt)
 			So(strings.Count(actual, "\"ID\":"), ShouldEqual, 2)
 
 			So(actual, ShouldContainSubstring, "CreatorID")
-
-			// code = testEndpointCode(s, "GET", EndPointAuthThings+"?type=bad", "", jwt)
-			// So(code, ShouldEqual, http.StatusBadRequest)
-
-			// actual = testEndpoint(s, "GET", EndPointAuthThings+"?page=1&per_page=3", jwt)
-			// So(strings.Count(actual, "\"ID\":"), ShouldEqual, 3)
-
-			// actual = testEndpoint(s, "GET", EndPointAuthThings+"?page=2&per_page=3", jwt)
-			// So(strings.Count(actual, "\"ID\":"), ShouldEqual, 3)
 		})
 	})
 }

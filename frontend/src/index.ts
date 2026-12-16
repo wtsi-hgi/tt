@@ -73,8 +73,17 @@ class DataController {
 }
 
 const dataController = new DataController();
+const formatDate = (iso?: string | null): string => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+};
 
-// console.log(data)
 
 const createTable = (
   type: string,
@@ -106,8 +115,8 @@ const createTable = (
             td(row.Reason),
             td(row.Description),
             td(row.RequestSource),
-            td(row.CreationDate ?? ""),
-            td(row.Remove),
+            td(formatDate(row.CreationDate) ?? ""),
+            td(formatDate(row.Remove)),
             Object.values(columns).map((col) => td(row[col] + "")),
             td(
               row.Owner

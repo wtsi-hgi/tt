@@ -145,17 +145,6 @@ func TestClient(t *testing.T) {
 
 			So(count, ShouldEqual, 2)
 
-			// Get irods post and verify deletion time automated without creation date.
-			// filter := &database.GetThingsParams{
-			// 	FilterOnType: database.ThingsTypeIrods,
-			// 	// OrderBy:        database.OrderByType,
-			// 	// OrderDirection: database.OrderAsc,
-			// 	// Page:           1,
-			// 	// ThingsPerPage:  1,
-			// 	Username:       userName,
-			// 	OnlySubscribed: false,
-			// }
-
 			things, err := client.GetThings(ClientUsername(userName), ClientFilterByType(database.ThingsTypeIrods))
 			So(err, ShouldBeNil)
 			So(len(things), ShouldEqual, 1)
@@ -167,17 +156,6 @@ func TestClient(t *testing.T) {
 				Name:  userName,
 				Email: userName + s.DefaultEmailDomain,
 			}), ShouldResemble, *thingPost)
-
-			// Get s3 post and verify deletion time automated with creation date.
-			// OrderBy:        database.OrderByType,
-			// OrderDirection: database.OrderAsc,
-			// Page:           1,
-			// ThingsPerPage:  1,
-			// filter = &database.GetThingsParams{
-			// 	FilterOnType:   database.ThingsTypeS3,
-			// 	Username:       userName,
-			// 	OnlySubscribed: false,
-			// }
 
 			things, err = client.GetThings(ClientUsername(userName), ClientFilterByType(database.ThingsTypeS3))
 			So(err, ShouldBeNil)
@@ -192,17 +170,6 @@ func TestClient(t *testing.T) {
 				Name:  userName,
 				Email: userName + s.DefaultEmailDomain,
 			}), ShouldResemble, *thingTwoPost)
-
-			// Getting both with no Type filter.
-			// OrderBy:        database.OrderByType,
-			// OrderDirection: database.OrderAsc,
-			// Page:           1,
-			// ThingsPerPage:  2,
-			// filter = &database.GetThingsParams{
-			// 	FilterOnType:   database.ThingsTypeNil,
-			// 	Username:       userName,
-			// 	OnlySubscribed: false,
-			// }
 
 			things, err = client.GetThings(ClientUsername(userName))
 			So(err, ShouldBeNil)
@@ -221,17 +188,6 @@ func TestClient(t *testing.T) {
 				Name:  userName,
 				Email: userName + s.DefaultEmailDomain,
 			}), ShouldResemble, *thingTwoPost)
-
-			// Get with just ID
-			// OrderBy:        database.OrderByType,
-			// OrderDirection: database.OrderAsc,
-			// Page:           1,
-			// ThingsPerPage:  2,
-			// filter = &database.GetThingsParams{
-			// 	FilterOnType:   database.ThingsTypeNil,
-			// 	Username:       userName,
-			// 	OnlySubscribed: false,
-			// }
 
 			things, err = client.GetThings(ClientUsername(userName))
 			So(err, ShouldBeNil)
