@@ -78,29 +78,6 @@ const (
 	EndPointAuthUsername           = gas.EndPointAuth + usernamePath
 )
 
-// pageRoot takes no user input; it's for the overall main html page at /.
-// func (s *Server) pageRoot(c *gin.Context) {
-// 	c.HTML(http.StatusOK, "templates/root.html", nil)
-// 	fmt.Println(c.Errors)
-// }
-
-// getThings returns table rows for each Thing in the database. User can supply
-// url query values to /things? to alter which and how these are returned:
-//
-// sort=[address|type|reason|remove] : sort by chosen field in Thing, default
-// remove
-//
-// dir=[ASC|DESC] : sort direction, default ascending
-//
-// type=[dir|file|irods|openstack|s3|resource] : filter to only show this type of thing
-//
-// page=<int>&per_page=<int> : get a particular page of results, where each page
-// has per_page Things. Page defaults to 1, and per_page defaults to 50.
-
-// func (s *Server) getThings(c *gin.Context) {
-// 	s.getThingsWithSubscription(c, false)
-// }
-
 func (s *Server) getThings(c *gin.Context) {
 	username := c.Query("username")
 	if username == "" {
@@ -189,7 +166,7 @@ func (s *Server) postThing(c *gin.Context) {
 		return
 	}
 
-	thing.Subscribed, thing.Owner, thing.CreatorName = true, true, user.Name
+	thing.Subscribed, thing.Owner, thing.CreatorName = false, false, user.Name
 
 	err = s.broadcastNewThing(thing)
 	if err != nil {

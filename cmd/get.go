@@ -95,6 +95,10 @@ This command is usable by anyone. `,
 			return err
 		}
 
+		if orderBy != "" {
+			co = append(co, server.ClientSortBy(orderBy))
+		}
+
 		if desc, _ := cmd.Flags().GetBool("descending"); desc { //nolint:errcheck
 			co = append(co, server.ClientOrderDir(-1))
 		} else {

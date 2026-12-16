@@ -304,11 +304,6 @@ func (m *DB) GetThings(params database.GetThingsParams) ([]database.Thing, error
 		return nil, err
 	}
 
-	// lastPage, errc := m.calculateLastPage(params)
-	// if errc != nil {
-	// 	return nil, errc
-	// }
-
 	return things, nil
 }
 
@@ -509,73 +504,6 @@ func onlySubscribedFilter(sql *strings.Builder, whereStarted bool) {
 
 	sql.WriteString(" subscribers.thing_id IS NOT NULL")
 }
-
-// func orderSQL(params database.GetThingsParams, sql *strings.Builder) {
-// 	sql.WriteString("\nORDER BY ")
-
-// 	// if params.OrderBy == "" {
-// 	sql.WriteString(string("remove"))
-// 	// } else {
-// 	// 	sql.WriteString(string(params.OrderBy))
-// 	// }
-
-// 	sql.WriteString(" ")
-
-// 	// if params.OrderDirection == "" {
-// 	sql.WriteString(string("ASC"))
-// 	// } else {
-// 	// 	sql.WriteString(string(params.OrderDirection))
-// 	// }
-// }
-
-// func limitSQL(params database.GetThingsParams, sql *strings.Builder) {
-// 	if params.Page < 1 || params.ThingsPerPage < 1 {
-// 		return
-// 	}
-
-// 	limit := strconv.Itoa(params.ThingsPerPage)
-// 	offset := strconv.Itoa((params.Page - 1) * params.ThingsPerPage)
-
-// 	sql.WriteString("\nLIMIT ")
-// 	sql.WriteString(limit)
-// 	sql.WriteString(" OFFSET ")
-// 	sql.WriteString(offset)
-// }
-
-// const countThings = `SELECT COUNT(1) FROM things`
-// const countThingsByUsernameSubscribed = countThings + `
-// INNER JOIN subscribers ON subscribers.thing_id = things.id
-// INNER JOIN users ON users.id = subscribers.user_id AND users.name = ?`
-
-// func (m *DB) calculateLastPage(params database.GetThingsParams) (int, error) {
-// 	// if params.Page < 1 || params.ThingsPerPage < 1 {
-// 	// 	return 0, nil
-// 	// }
-
-// 	var (
-// 		sql   strings.Builder
-// 		count int64
-// 		vars  []any
-// 	)
-
-// 	if params.OnlySubscribed {
-// 		sql.WriteString(countThingsByUsernameSubscribed)
-
-// 		vars = append(vars, params.Username)
-// 	} else {
-// 		sql.WriteString(countThings)
-// 	}
-
-// 	whereSQL(params, &sql, &vars)
-
-// 	row := m.pool.QueryRow(sql.String(), vars...)
-
-// 	if err := row.Scan(&count); err != nil {
-// 		return 0, err
-// 	}
-
-// 	return int(math.Ceil(float64(count) / float64(params.ThingsPerPage))), nil
-// }
 
 const deleteUser = `DELETE FROM users WHERE id = ?`
 

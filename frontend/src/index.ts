@@ -38,6 +38,8 @@ type Thing = {
 };
 const stringSort = new Intl.Collator().compare;
 
+const username = await fetch("/rest/v1/auth/username").then(resp => resp.json());
+
 class DataController {
   #fns: ((data: Thing[]) => void)[] = [];
   #data: Thing[] = [];
@@ -66,6 +68,10 @@ class DataController {
   add(thing: Thing) {}
 
   update() {
+    for (const thing of this.#data) {
+        thing.Owner = thing.CreatorName === username;
+    }
+
     for (const fn of this.#fns) {
       fn(this.#data);
     }
@@ -139,11 +145,11 @@ const createTable = (
                           row.Subscribed = !row.Subscribed;
                           this.innerText = row.Subscribed
                             ? "Unsubscribe"
-                            : "Subscribed";
+                            : "Subscribe";
                         });
                       },
                     },
-                    row.Subscribed ? "Unsubscribe" : "Subscribed",
+                    row.Subscribed ? "Unsubscribe" : "Subscribe",
                   ),
             ),
           ]),
