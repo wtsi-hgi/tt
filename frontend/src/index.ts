@@ -48,7 +48,9 @@ class DataController {
     fetch("/rest/v1/auth/things", { headers: { Accept: "application/json" } })
       .then((resp) => resp.json())
       .then((data: Thing[]) => {
-        this.#data = data;
+       this.#data = Array.from(
+          new Map([...data, ...this.#data].map((thing) => [thing.ID, thing])).values(),
+        );
         this.update();
       });
     const source = new EventSource("/things/listen");
@@ -70,6 +72,7 @@ class DataController {
   update() {
     for (const thing of this.#data) {
         thing.Owner = thing.CreatorName === username;
+        thing.Subscribed  = (thing.CreatorName === username )|| thing.Subscribed ;  
     }
 
     for (const fn of this.#fns) {

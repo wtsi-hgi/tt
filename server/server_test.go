@@ -287,7 +287,7 @@ func TestServer(t *testing.T) {
 					code = testEndpointCode(s, "POST", EndPointAuthSubscriber, string(thingJSON), jwt)
 					So(code, ShouldEqual, http.StatusNoContent)
 
-					target := EndPointAuthSubscriber + "?username=" + user.Name + "?subscribed=true"
+					target := EndPointAuthSubscriber + "?username=" + user.Name + "&subscribed=true"
 
 					code = testEndpointCode(s, "GET", target, "", jwt)
 					So(code, ShouldEqual, http.StatusOK)
@@ -299,7 +299,7 @@ func TestServer(t *testing.T) {
 					code = testEndpointCode(s, "DELETE", EndPointAuthSubscriber, string(thingJSON), jwt)
 					So(code, ShouldEqual, http.StatusNoContent)
 
-					target = EndPointAuthSubscriber + "?username=" + user.Name + "?subscribed=true"
+					target = EndPointAuthSubscriber + "?username=" + user.Name + "&subscribed=true"
 					code = testEndpointCode(s, "GET", target, "", jwt)
 					So(code, ShouldEqual, http.StatusOK)
 
