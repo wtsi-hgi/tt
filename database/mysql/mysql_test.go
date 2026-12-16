@@ -317,8 +317,8 @@ func TestMySQL(t *testing.T) {
 				So(count, ShouldEqual, numThings/2)
 
 				Convey("Then you can get things with desired sorting, pagination and filtering", func() {
-					result, err := db.GetThings(database.GetThingsParams{OnlySubscribed: false})
-					So(err, ShouldBeNil)
+					result, errb := db.GetThings(database.GetThingsParams{OnlySubscribed: false})
+					So(errb, ShouldBeNil)
 					So(len(result), ShouldEqual, numThings)
 
 					result[0].Created = time.Time{}
@@ -331,16 +331,16 @@ func TestMySQL(t *testing.T) {
 					result[numThings-1].Created = time.Time{}
 					So(result[numThings-1], ShouldResemble, expectedThings[numThings-1])
 
-					result, err = db.GetThings(database.GetThingsParams{
+					result, errb = db.GetThings(database.GetThingsParams{
 						FilterOnType: database.ThingsTypeNil,
 					})
-					So(err, ShouldBeNil)
+					So(errb, ShouldBeNil)
 					So(len(result), ShouldEqual, numThings)
 
-					result, err = db.GetThings(database.GetThingsParams{
+					result, errb = db.GetThings(database.GetThingsParams{
 						FilterOnType: database.ThingsTypeIrods,
 					})
-					So(err, ShouldBeNil)
+					So(errb, ShouldBeNil)
 					So(len(result), ShouldEqual, 2)
 					So(result[0].Type, ShouldEqual, database.ThingsTypeIrods)
 					So(result[1].Type, ShouldEqual, database.ThingsTypeIrods)

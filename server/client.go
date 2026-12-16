@@ -83,6 +83,8 @@ type clientOpts struct {
 
 type ClientOpt func(*clientOpts) error
 
+// ClientSortBy is used to set an optional sorting filter that can
+// be used when calling the client get method.
 func ClientSortBy(column string) ClientOpt {
 	return func(co *clientOpts) error {
 		orderBy, err := newOrderBy(column)
@@ -92,6 +94,8 @@ func ClientSortBy(column string) ClientOpt {
 	}
 }
 
+// ClientSortDir is used to specify an optional sorting direction filter that can
+// be used when calling the client GetThings method.
 func ClientOrderDir(dir int) ClientOpt {
 	return func(co *clientOpts) error {
 		co.sortDirection = max(min(dir, 1), -1)
@@ -100,6 +104,8 @@ func ClientOrderDir(dir int) ClientOpt {
 	}
 }
 
+// ClientFilterByType is used to set an optional sorting filter that can
+// be used when calling the client GetThings method.
 func ClientFilterByType(filterOnType database.ThingsType) ClientOpt {
 	return func(co *clientOpts) error {
 		co.filter.FilterOnType = filterOnType
@@ -108,6 +114,8 @@ func ClientFilterByType(filterOnType database.ThingsType) ClientOpt {
 	}
 }
 
+// ClientUsername is used to set the username of the user who is retrieving the
+// data when calling the client GetThings method.
 func ClientUsername(username string) ClientOpt {
 	return func(co *clientOpts) error {
 		co.filter.Username = username
@@ -116,6 +124,8 @@ func ClientUsername(username string) ClientOpt {
 	}
 }
 
+// ClientOnlySub is used to set the boolean to indicate that only Things the user
+// is subscribed to are desired to be retrieved when calling the client GetThings method.
 func ClientOnlySub() ClientOpt {
 	return func(co *clientOpts) error {
 		co.filter.OnlySubscribed = true
