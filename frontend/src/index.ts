@@ -149,6 +149,7 @@ const createTable = (
                           this.innerText = row.Subscribed
                             ? "Unsubscribe"
                             : "Subscribe";
+                            update();
                         });
                       },
                     },
