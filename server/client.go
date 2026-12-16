@@ -56,10 +56,7 @@ const (
 	OrderByRemove  OrderBy = "remove"
 )
 
-// NewOrderBy converts the given str to an OrderBy, but only if it matches
-// one of the allowed OrderBy* constants. Returns an error if not. Blank str
-// returns the default OrderByRemove.
-func NewOrderBy(str string) (OrderBy, error) {
+func newOrderBy(str string) (OrderBy, error) {
 	var orderBy OrderBy
 
 	switch OrderBy(str) {
@@ -79,8 +76,6 @@ func NewOrderBy(str string) (OrderBy, error) {
 }
 
 type clientOpts struct {
-	// Pagination can also happen here.
-	// Filter        string
 	orderByColumn OrderBy
 	sortDirection int
 	filter        database.GetThingsParams
@@ -90,13 +85,14 @@ type ClientOpt func(*clientOpts) error
 
 func ClientSortBy(column string) ClientOpt {
 	return func(co *clientOpts) error {
-		orderBy, err := NewOrderBy(column)
+		orderBy, err := newOrderBy(column)
 		co.orderByColumn = orderBy
 
 		return err
 	}
 }
-func ClientOrderBy(dir int) ClientOpt {
+
+func ClientOrderDir(dir int) ClientOpt {
 	return func(co *clientOpts) error {
 		co.sortDirection = max(min(dir, 1), -1)
 
@@ -111,6 +107,7 @@ func ClientFilterByType(filterOnType database.ThingsType) ClientOpt {
 		return nil
 	}
 }
+
 func ClientUsername(username string) ClientOpt {
 	return func(co *clientOpts) error {
 		co.filter.Username = username
@@ -118,6 +115,7 @@ func ClientUsername(username string) ClientOpt {
 		return nil
 	}
 }
+
 func ClientOnlySub() ClientOpt {
 	return func(co *clientOpts) error {
 		co.filter.OnlySubscribed = true

@@ -131,7 +131,7 @@ func (s *Server) getThings(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, result.Things)
+	c.JSON(http.StatusOK, result)
 }
 
 // getThingByID returns the row in the Things table in the database. The id of

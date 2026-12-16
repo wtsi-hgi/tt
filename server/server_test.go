@@ -584,11 +584,12 @@ func TestWebServerWithCookie(t *testing.T) {
 			So(count, ShouldEqual, 1)
 
 			things, err := s.db.GetThings(database.GetThingsParams{})
-			things.Things[0].Created = time.Time{}
+
+			things[0].Created = time.Time{}
 			thing.CreatorName = user
 
 			So(err, ShouldBeNil)
-			So(things.Things[0], ShouldResemble, thing)
+			So(things[0], ShouldResemble, thing)
 
 			count, err = mdb.CountTableRows("users")
 			So(err, ShouldBeNil)
@@ -602,7 +603,7 @@ func TestWebServerWithCookie(t *testing.T) {
 
 				count, err = mdb.CountTableRows("subscribers")
 				So(err, ShouldBeNil)
-				subs, err := s.db.GetSubscribers(things.Things[0].ID)
+				subs, err := s.db.GetSubscribers(things[0].ID)
 				So(err, ShouldBeNil)
 
 				So(subs[0], ShouldResemble, exampleSubscriber)

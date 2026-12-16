@@ -278,7 +278,7 @@ LEFT JOIN subscribers ON (things.id = subscribers.thing_id AND subscribers.user_
 
 // GetThings returns things that match the given parameters. Also in the result
 // is the last page that would return things if Page and ThingsPerPage are > 0.
-func (m *DB) GetThings(params database.GetThingsParams) (*database.GetThingsResult, error) {
+func (m *DB) GetThings(params database.GetThingsParams) ([]database.Thing, error) {
 	rows, err := m.runGetThingsQuery(params)
 	if err != nil {
 		return nil, err
@@ -309,10 +309,7 @@ func (m *DB) GetThings(params database.GetThingsParams) (*database.GetThingsResu
 	// 	return nil, errc
 	// }
 
-	return &database.GetThingsResult{
-		Things: things,
-		// LastPage: lastPage,
-	}, nil
+	return things, nil
 }
 
 const getThingByID = `

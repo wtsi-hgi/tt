@@ -96,9 +96,9 @@ This command is usable by anyone. `,
 		}
 
 		if desc, _ := cmd.Flags().GetBool("descending"); desc { //nolint:errcheck
-			co = append(co, server.ClientOrderBy(-1))
+			co = append(co, server.ClientOrderDir(-1))
 		} else {
-			co = append(co, server.ClientOrderBy(1))
+			co = append(co, server.ClientOrderDir(1))
 		}
 
 		tempFilterType, err := database.NewThingsType(typ)
