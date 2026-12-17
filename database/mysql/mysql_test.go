@@ -317,173 +317,46 @@ func TestMySQL(t *testing.T) {
 				So(count, ShouldEqual, numThings/2)
 
 				Convey("Then you can get things with desired sorting, pagination and filtering", func() {
-					var result *database.GetThingsResult
+					result, errb := db.GetThings(database.GetThingsParams{OnlySubscribed: false})
+					So(errb, ShouldBeNil)
+					So(len(result), ShouldEqual, numThings)
 
-					result, err = db.GetThings(database.GetThingsParams{OnlySubscribed: false})
-					So(err, ShouldBeNil)
-					So(len(result.Things), ShouldEqual, numThings)
-					So(result.LastPage, ShouldEqual, 0)
-					result.Things[0].Created = time.Time{}
-					result.Things[0].CreatorID = 0
-					result.Things[0].CreatorName = ""
-					result.Things[numThings-1].CreatorID = 0
-					result.Things[numThings-1].CreatorName = ""
+					result[0].Created = time.Time{}
+					result[0].CreatorID = 0
+					result[0].CreatorName = ""
+					result[numThings-1].CreatorID = 0
+					result[numThings-1].CreatorName = ""
 
-					So(result.Things[0], ShouldResemble, expectedThings[0])
-					result.Things[numThings-1].Created = time.Time{}
-					So(result.Things[numThings-1], ShouldResemble, expectedThings[numThings-1])
+					So(result[0], ShouldResemble, expectedThings[0])
+					result[numThings-1].Created = time.Time{}
+					So(result[numThings-1], ShouldResemble, expectedThings[numThings-1])
 
-					result, err = db.GetThings(database.GetThingsParams{
-						OrderDirection: database.OrderDesc,
-					})
-					So(err, ShouldBeNil)
-					So(len(result.Things), ShouldEqual, numThings)
-					So(result.Things[0].Address, ShouldEqual, expectedThings[numThings-1].Address)
-					So(result.Things[0].Type, ShouldEqual, expectedThings[numThings-1].Type)
-					So(result.Things[0].Reason, ShouldEqual, expectedThings[numThings-1].Reason)
-					So(result.Things[0].Remove.Format(time.DateOnly), ShouldEqual, "1979-01-02")
-					So(result.Things[numThings-1].Remove.Format(time.DateOnly), ShouldEqual, "1970-01-02")
-
-					result, err = db.GetThings(database.GetThingsParams{
-						OrderBy: database.OrderByAddress,
-					})
-					So(err, ShouldBeNil)
-					So(len(result.Things), ShouldEqual, numThings)
-					So(result.Things[0].Address, ShouldEqual, "a")
-					So(result.Things[numThings-1].Address, ShouldEqual, "j")
-
-					result, err = db.GetThings(database.GetThingsParams{
-						OrderBy:        database.OrderByAddress,
-						OrderDirection: database.OrderDesc,
-					})
-					So(err, ShouldBeNil)
-					So(len(result.Things), ShouldEqual, numThings)
-					So(result.Things[0].Address, ShouldEqual, "j")
-					So(result.Things[numThings-1].Address, ShouldEqual, "a")
-
-					result, err = db.GetThings(database.GetThingsParams{
-						OrderBy: database.OrderByType,
-					})
-					So(err, ShouldBeNil)
-					So(len(result.Things), ShouldEqual, numThings)
-					So(result.Things[0].Type, ShouldEqual, database.ThingsTypeDir)
-					So(result.Things[1].Type, ShouldEqual, database.ThingsTypeDir)
-					So(result.Things[2].Type, ShouldEqual, database.ThingsTypeFile)
-					So(result.Things[3].Type, ShouldEqual, database.ThingsTypeFile)
-					So(result.Things[4].Type, ShouldEqual, database.ThingsTypeIrods)
-					So(result.Things[5].Type, ShouldEqual, database.ThingsTypeIrods)
-					So(result.Things[6].Type, ShouldEqual, database.ThingsTypeOpenstack)
-					So(result.Things[7].Type, ShouldEqual, database.ThingsTypeOpenstack)
-					So(result.Things[8].Type, ShouldEqual, database.ThingsTypeS3)
-					So(result.Things[9].Type, ShouldEqual, database.ThingsTypeS3)
-
-					result, err = db.GetThings(database.GetThingsParams{
-						OrderBy: database.OrderByReason,
-					})
-					So(err, ShouldBeNil)
-					So(len(result.Things), ShouldEqual, numThings)
-					So(result.Things[0].Reason, ShouldEqual, "a")
-					So(result.Things[numThings-1].Reason, ShouldEqual, "j")
-
-					result, err = db.GetThings(database.GetThingsParams{
-						OrderBy: database.OrderByRemove,
-					})
-					So(err, ShouldBeNil)
-					So(len(result.Things), ShouldEqual, numThings)
-					So(result.Things[0].Remove.Format(time.DateOnly), ShouldEqual, "1970-01-02")
-					So(result.Things[numThings-1].Remove.Format(time.DateOnly), ShouldEqual, "1979-01-02")
-
-					result, err = db.GetThings(database.GetThingsParams{
+					result, errb = db.GetThings(database.GetThingsParams{
 						FilterOnType: database.ThingsTypeNil,
 					})
-					So(err, ShouldBeNil)
-					So(len(result.Things), ShouldEqual, numThings)
+					So(errb, ShouldBeNil)
+					So(len(result), ShouldEqual, numThings)
 
-					result, err = db.GetThings(database.GetThingsParams{
+					result, errb = db.GetThings(database.GetThingsParams{
 						FilterOnType: database.ThingsTypeIrods,
 					})
-					So(err, ShouldBeNil)
-					So(len(result.Things), ShouldEqual, 2)
-					So(result.Things[0].Type, ShouldEqual, database.ThingsTypeIrods)
-					So(result.Things[1].Type, ShouldEqual, database.ThingsTypeIrods)
-
-					page := 1
-					perPage := 3
-					result, err = db.GetThings(database.GetThingsParams{
-						Page:          page,
-						ThingsPerPage: perPage,
-					})
-					So(err, ShouldBeNil)
-					So(result.LastPage, ShouldEqual, 4)
-					So(len(result.Things), ShouldEqual, perPage)
-					So(result.Things[0].ID, ShouldEqual, 1)
-					So(result.Things[perPage-1].ID, ShouldEqual, 3)
-
-					page++
-					result, err = db.GetThings(database.GetThingsParams{
-						Page:          page,
-						ThingsPerPage: perPage,
-					})
-					So(err, ShouldBeNil)
-					So(result.LastPage, ShouldEqual, 4)
-					So(len(result.Things), ShouldEqual, perPage)
-					So(result.Things[0].ID, ShouldEqual, 4)
-					So(result.Things[perPage-1].ID, ShouldEqual, 6)
-
-					page++
-					result, err = db.GetThings(database.GetThingsParams{
-						Page:          page,
-						ThingsPerPage: perPage,
-					})
-					So(err, ShouldBeNil)
-					So(result.LastPage, ShouldEqual, 4)
-					So(len(result.Things), ShouldEqual, perPage)
-					So(result.Things[0].ID, ShouldEqual, 7)
-					So(result.Things[perPage-1].ID, ShouldEqual, 9)
-
-					page++
-					result, err = db.GetThings(database.GetThingsParams{
-						Page:          page,
-						ThingsPerPage: perPage,
-					})
-					So(err, ShouldBeNil)
-					So(result.LastPage, ShouldEqual, 4)
-					So(len(result.Things), ShouldEqual, 1)
-					So(result.Things[0].ID, ShouldEqual, 10)
-
-					page++
-					result, err = db.GetThings(database.GetThingsParams{
-						Page:          page,
-						ThingsPerPage: perPage,
-					})
-					So(err, ShouldBeNil)
-					So(result.LastPage, ShouldEqual, 4)
-					So(len(result.Things), ShouldEqual, 0)
-
-					result, err = db.GetThings(database.GetThingsParams{
-						OrderBy:        database.OrderByReason,
-						OrderDirection: database.OrderDesc,
-						FilterOnType:   database.ThingsTypeS3,
-						Page:           2,
-						ThingsPerPage:  1,
-					})
-					So(err, ShouldBeNil)
-					So(result.LastPage, ShouldEqual, 2)
-					So(len(result.Things), ShouldEqual, 1)
-					So(result.Things[0].ID, ShouldEqual, 5)
+					So(errb, ShouldBeNil)
+					So(len(result), ShouldEqual, 2)
+					So(result[0].Type, ShouldEqual, database.ThingsTypeIrods)
+					So(result[1].Type, ShouldEqual, database.ThingsTypeIrods)
 
 					Convey("Creators can not unsubscribe", func() {
-						user, errc := db.GetUserByID(result.Things[0].CreatorID)
+						user, errc := db.GetUserByID(result[0].CreatorID)
 						So(errc, ShouldBeNil)
 
 						resultBefore, errc := db.GetThings(database.GetThingsParams{Username: user.Name, OnlySubscribed: true})
 						So(errc, ShouldBeNil)
 
-						errc = db.DeleteSubscription(user.Name, result.Things[0].ID)
+						errc = db.DeleteSubscription(user.Name, result[0].ID)
 						So(errc, ShouldNotBeNil)
 						resultAfter, errc := db.GetThings(database.GetThingsParams{Username: user.Name, OnlySubscribed: true})
 						So(errc, ShouldBeNil)
-						So(resultBefore.Things, ShouldEqual, resultAfter.Things)
+						So(resultBefore, ShouldEqual, resultAfter)
 					})
 
 					Convey("Users can subscribe to additional things", func() {
@@ -508,38 +381,25 @@ func TestMySQL(t *testing.T) {
 						sub2, errc := db.CreateUser("subscribe2", "subscriber2@comething.com")
 						So(errc, ShouldBeNil)
 
-						errc = db.PostSubscription(sub1.Name, result.Things[0].ID)
+						errc = db.PostSubscription(sub1.Name, result[0].ID)
 						So(errc, ShouldBeNil)
 						errc = db.PostSubscription(sub1.Name, thing.ID)
 						So(errc, ShouldBeNil)
-						errc = db.PostSubscription(sub2.Name, result.Things[0].ID)
+						errc = db.PostSubscription(sub2.Name, result[0].ID)
 						So(errc, ShouldBeNil)
-						errc = db.PostSubscription("NonExistentUser", result.Things[0].ID)
+						errc = db.PostSubscription("NonExistentUser", result[0].ID)
 						So(errc, ShouldEqual, ErrInvalidSubscription)
 						errc = db.PostSubscription("NonExistentUser", 0)
 						So(errc, ShouldEqual, ErrInvalidSubscription)
 
 						Convey("Then you can get the things you are subscribed to", func() {
-							subscribedThingsWithInfo, errd := db.GetThings(database.GetThingsParams{
+							subscribedThings, errd := db.GetThings(database.GetThingsParams{
 								Username: sub1.Name, OnlySubscribed: true})
-							subscribedThings := subscribedThingsWithInfo.Things
 
 							So(errd, ShouldBeNil)
 							So(len(subscribedThings), ShouldEqual, 2)
-							So(subscribedThings[1].ID, ShouldEqual, result.Things[0].ID)
-							subscribedThings[0].Created = time.Time{}
-							thing.Created = time.Time{}
-							So(subscribedThings[0].ID, ShouldEqual, thing.ID)
-
-							paginated, errd := db.GetThings(database.GetThingsParams{
-								Username:       sub1.Name,
-								OnlySubscribed: true,
-								Page:           1,
-								ThingsPerPage:  1,
-							})
-							So(errd, ShouldBeNil)
-							So(len(paginated.Things), ShouldEqual, 1)
-							So(paginated.LastPage, ShouldEqual, 2)
+							So(subscribedThings[1].ID, ShouldEqual, thing.ID)
+							So(subscribedThings[0].ID, ShouldEqual, result[0].ID)
 						})
 
 						Convey("Then you can unsubscribe", func() {
@@ -548,13 +408,12 @@ func TestMySQL(t *testing.T) {
 							errd = db.DeleteSubscription(sub1.Name, 0)
 							So(errd, ShouldEqual, ErrInvalidSubscription)
 
-							subscribedThingsWithInfo, errd := db.GetThings(database.GetThingsParams{
+							subscribedThings, errd := db.GetThings(database.GetThingsParams{
 								Username: sub2.Name, OnlySubscribed: true})
 							So(errd, ShouldBeNil)
 
-							subscribedThings := subscribedThingsWithInfo.Things
 							So(len(subscribedThings), ShouldEqual, 1)
-							So(subscribedThings[0].ID, ShouldEqual, result.Things[0].ID)
+							So(subscribedThings[0].ID, ShouldEqual, result[0].ID)
 							So(subscribedThings, ShouldNotContain, *thing)
 						})
 					})
@@ -614,10 +473,10 @@ func TestMySQL(t *testing.T) {
 				result, err := db.GetThings(database.GetThingsParams{})
 				So(err, ShouldBeNil)
 
-				result.Things[0].Created = time.Time{}
-				et.CreatorName = result.Things[0].CreatorName
+				result[0].Created = time.Time{}
+				et.CreatorName = result[0].CreatorName
 
-				So(result.Things[0], ShouldResemble, et)
+				So(result[0], ShouldResemble, et)
 			})
 		})
 	})

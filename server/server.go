@@ -28,22 +28,16 @@
 package server
 
 import (
-	"embed"
 	"encoding/base64"
-	"html/template"
 	"io"
-	"io/fs"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	gas "github.com/wtsi-hgi/go-authserver"
 	"github.com/wtsi-hgi/tt/database"
+	"github.com/wtsi-hgi/tt/frontend"
 )
-
-//go:embed templates
-var templatesFS embed.FS
 
 const (
 	ErrNoLogger        = gas.Error("a http logger must be configured")
@@ -113,7 +107,6 @@ func (c Config) CheckValid() error { //nolint:gocyclo
 type Server struct {
 	gas.Server
 	db                 database.Queries
-	rootTemplate       *template.Template
 	DefaultEmailDomain string
 }
 
@@ -143,10 +136,7 @@ func New(conf Config) (*Server, error) {
 
 	s.AuthRouter().Use(gas.IncludeAbortErrorsInBody)
 
-	err = s.addEndPoints()
-	if err != nil {
-		return nil, err
-	}
+	s.addEndPoints()
 
 	return s, nil
 }
@@ -172,42 +162,13 @@ func cookieAuth(s *Server, conf Config) {
 	})
 }
 
-func (s *Server) addEndPoints() error { //nolint:funlen
-	s.rootTemplate = template.New("")
-
-	s.rootTemplate.Funcs(
-		template.FuncMap{
-			"args": func(args ...any) []any { return args },
-			"dict": func(args ...any) map[string]any {
-				m := make(map[string]any, len(args)/2) //nolint:mnd
-				if len(args)%2 != 0 {
-					return m
-				}
-
-				for i := 0; i < len(args); i += 2 {
-					key, ok := args[i].(string)
-					if !ok {
-						continue
-					}
-
-					m[key] = args[i+1]
-				}
-
-				return m
-			},
-			"add":      func(a, b int) int { return a + b },
-			"sub":      func(a, b int) int { return a - b },
-			"rangenum": func(n int) []struct{} { return make([]struct{}, n) },
-		},
-	)
-
-	err := s.loadAllTemplates("templates/.*")
-	if err != nil {
-		return err
-	}
-
-	s.Router().SetHTMLTemplate(s.rootTemplate)
-	s.Router().GET(pageRootPath, s.pageRoot)
+func (s *Server) addEndPoints() {
+	// s.Router().SetHTMLTemplate(s.rootTemplate)
+	s.Router().NoRoute(func(ctx *gin.Context) {
+		ctx.Writer.Header().Del("Content-Security-Policy")
+		ctx.Request.Header.Set("Accept-Encoding", "identity")
+		frontend.Index.ServeHTTP(ctx.Writer, ctx.Request)
+	})
 	s.AuthRouter().GET(thingsPath, s.getThings)
 	s.AuthRouter().GET(thingIDPath, s.getThingByID)
 	s.Router().GET(thingsListenPath, s.SSESender(sseThingsEventName))
@@ -215,40 +176,11 @@ func (s *Server) addEndPoints() error { //nolint:funlen
 	s.AuthRouter().POST(userPath, s.postUser)
 	s.AuthRouter().GET(userPath, s.getUser)
 	s.AuthRouter().GET(subscribersByThingIDPath, s.getSubscribers)
-	s.AuthRouter().GET(subscriberPath, s.getSubscriptions)
+	s.AuthRouter().GET(subscriberPath, s.getThings)
 	s.AuthRouter().POST(subscriberPath, s.postSubscription)
 	s.AuthRouter().DELETE(subscriberPath, s.deleteSubscription)
 	s.AuthRouter().DELETE(thingIDPath, s.deleteThing)
 	s.AuthRouter().GET(usernamePath, s.getUsername)
-
-	return nil
-}
-
-func (s *Server) loadAllTemplates(pattern string) error {
-	return fs.WalkDir(templatesFS, ".", func(path string, d fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
-		}
-
-		matched, err := regexp.MatchString(pattern, path)
-		if err != nil {
-			return err
-		}
-
-		if !matched || d.IsDir() {
-			return nil
-		}
-
-		data, err := templatesFS.ReadFile(path)
-		if err != nil {
-			return err
-		}
-
-		t := s.rootTemplate.New(path).Funcs(s.Router().FuncMap)
-		_, err = t.Parse(string(data))
-
-		return err
-	})
 }
 
 // Stop gracefully stops the server after Start().

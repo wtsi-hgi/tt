@@ -62,7 +62,7 @@ type Queries interface { //nolint:interfacebloat
 	// GetThings returns things that match the given parameters. Also in the
 	// result is the last page that would return things if Page and
 	// ThingsPerPage are > 0.
-	GetThings(params GetThingsParams) (*GetThingsResult, error)
+	GetThings(params GetThingsParams) ([]Thing, error)
 
 	// GetThingByID returns a thing with a given thing ID if that thing
 	// exists in the database.

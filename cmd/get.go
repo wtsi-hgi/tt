@@ -53,9 +53,8 @@ with your --cert, you probably need to specify it as fqdn:port.
 You can add optional filtering:
 The --type flag will retrieve all Things of the specified type.
 The --orderBy flag will order the Things returned by the provided field.
-The --orderDir flag will sort the Things returned by asc/desc.
-The --page flag and --perPage flag can be used to reduce the list of things 
-returned. These default to 1 and 50 respectively.
+The --descending can be set to true to return Things ordered by descending. By 
+default, this will be set to False and the Things will return in ascending order.
 
 The --user flag takes a username in order to retrieve information regarding
 ownership and subscriptions for each item. This will default to the current CLI
@@ -63,20 +62,20 @@ user.
 The --subFilter flag takes true or false depending on whether or not you would 
 like to only see your subscriptions. 
 
-This command is usable by anyone. `,
+This command is usable by anyone.`,
 
 	RunE: func(cmd *cobra.Command, args []string) error { //nolint: revive
-		var url, cert, typ, orderBy, orderDir, page, perPage, user string
+		var url, cert, typ, orderBy, user string
+
+		var co []server.ClientOpt
 
 		for name, v := range map[string]*string{
-			"url":      &url,  //nolint:goconst
-			"cert":     &cert, //nolint:goconst
-			"type":     &typ,
-			"orderBy":  &orderBy,
-			"orderDir": &orderDir,
-			"page":     &page,
-			"perPage":  &perPage,
-			"user":     &user, //nolint:goconst
+			"url":     &url,  //nolint:goconst
+			"cert":    &cert, //nolint:goconst
+			"type":    &typ,
+			"orderBy": &orderBy,
+
+			"user": &user, //nolint:goconst
 		} {
 			val, err := cmd.Flags().GetString(name)
 			if err != nil {
@@ -96,12 +95,34 @@ This command is usable by anyone. `,
 			return err
 		}
 
-		filter, err := database.NewGetThingsParams(typ, orderBy, orderDir, page, perPage, user, sub)
+		if orderBy != "" {
+			co = append(co, server.ClientSortBy(orderBy))
+		}
+
+		if desc, _ := cmd.Flags().GetBool("descending"); desc { //nolint:errcheck
+			co = append(co, server.ClientOrderDir(-1))
+		} else {
+			co = append(co, server.ClientOrderDir(1))
+		}
+
+		tempFilterType, err := database.NewThingsType(typ)
 		if err != nil {
 			return err
 		}
 
-		things, err := client.GetThings(&filter)
+		if tempFilterType != database.ThingsTypeNil {
+			co = append(co, server.ClientFilterByType(tempFilterType))
+		}
+
+		if user != "" {
+			co = append(co, server.ClientUsername(user))
+		}
+
+		if sub {
+			co = append(co, server.ClientOnlySub())
+		}
+
+		things, err := client.GetThings(co...)
 		if err != nil {
 			return err
 		}
@@ -141,12 +162,8 @@ func init() {
 		"type of things you would like to see")
 	getCmd.Flags().StringP("orderBy", "o", "",
 		"field you would like to order by")
-	getCmd.Flags().StringP("orderDir", "d", "",
-		"direction of order (asc/desc)")
-	getCmd.Flags().StringP("page", "p", "1",
-		"page you would like to see")
-	getCmd.Flags().StringP("perPage", "i", "50",
-		"number of things per page")
+	getCmd.Flags().BoolP("descending", "d", false,
+		"toggle to order descending")
 	getCmd.Flags().StringP("user", "n", os.Getenv("USER"),
 		"name of user who is getting the thing")
 	getCmd.Flags().BoolP("subFilter", "s", false,

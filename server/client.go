@@ -31,7 +31,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/go-resty/resty/v2"
 	gas "github.com/wtsi-hgi/go-authserver"
@@ -42,7 +44,95 @@ const (
 	ErrInvalidInput     = Error("Invalid input")
 	ErrInternal         = Error("internal error")
 	serverTokenBasename = ".tt.token"
+	ErrBadOrderBy       = Error("Order by is invalid")
 )
+
+type OrderBy string
+
+const (
+	OrderByAddress OrderBy = "address"
+	OrderByType    OrderBy = "type"
+	OrderByReason  OrderBy = "reason"
+	OrderByRemove  OrderBy = "remove"
+)
+
+func newOrderBy(str string) (OrderBy, error) {
+	var orderBy OrderBy
+
+	switch OrderBy(str) {
+	case OrderByAddress:
+		orderBy = OrderByAddress
+	case OrderByType:
+		orderBy = OrderByType
+	case OrderByReason:
+		orderBy = OrderByReason
+	case "", OrderByRemove:
+		orderBy = OrderByRemove
+	default:
+		return "", ErrBadOrderBy
+	}
+
+	return orderBy, nil
+}
+
+type clientOpts struct {
+	orderByColumn OrderBy
+	sortDirection int
+	filter        database.GetThingsParams
+}
+
+type ClientOpt func(*clientOpts) error
+
+// ClientSortBy is used to set an optional sorting filter that can
+// be used when calling the client get method.
+func ClientSortBy(column string) ClientOpt {
+	return func(co *clientOpts) error {
+		orderBy, err := newOrderBy(column)
+		co.orderByColumn = orderBy
+
+		return err
+	}
+}
+
+// ClientSortDir is used to specify an optional sorting direction filter that can
+// be used when calling the client GetThings method.
+func ClientOrderDir(dir int) ClientOpt {
+	return func(co *clientOpts) error {
+		co.sortDirection = max(min(dir, 1), -1)
+
+		return nil
+	}
+}
+
+// ClientFilterByType is used to set an optional sorting filter that can
+// be used when calling the client GetThings method.
+func ClientFilterByType(filterOnType database.ThingsType) ClientOpt {
+	return func(co *clientOpts) error {
+		co.filter.FilterOnType = filterOnType
+
+		return nil
+	}
+}
+
+// ClientUsername is used to set the username of the user who is retrieving the
+// data when calling the client GetThings method.
+func ClientUsername(username string) ClientOpt {
+	return func(co *clientOpts) error {
+		co.filter.Username = username
+
+		return nil
+	}
+}
+
+// ClientOnlySub is used to set the boolean to indicate that only Things the user
+// is subscribed to are desired to be retrieved when calling the client GetThings method.
+func ClientOnlySub() ClientOpt {
+	return func(co *clientOpts) error {
+		co.filter.OnlySubscribed = true
+
+		return nil
+	}
+}
 
 // Client is used to interact with the Server over the network, with
 // authentication.
@@ -52,6 +142,8 @@ type Client struct {
 	jwt  string
 }
 
+// ThingWithSubscriberDetails contains a Thing, the user who created it and a list of
+// the database users who are subscribed to it.
 type ThingWithSubscriberDetails struct {
 	database.Thing
 	Subscribers []database.User
@@ -227,30 +319,56 @@ func (c *Client) GetUserByID(id uint32) (*database.User, error) {
 	return user, responseToErr(resp)
 }
 
-// GetThings gets optionally filtered Things from the database.
-func (c *Client) GetThings(filter *database.GetThingsParams) ([]database.Thing, error) {
+// GetThings retrieves Things from the database. This can be optionally filtered or ordered using the
+// ClientOpts methods.
+func (c *Client) GetThings(opts ...ClientOpt) ([]database.Thing, error) {
+	co := clientOpts{sortDirection: 1}
+
 	things := []database.Thing{}
 
-	endPoint := EndPointAuthThings
-	if filter.OnlySubscribed {
-		endPoint = EndPointAuthSubscriber
+	for _, opt := range opts {
+		if err := opt(&co); err != nil {
+			return nil, err
+		}
 	}
 
 	resp, err := c.request().SetHeader("Accept", "application/json").SetQueryParams(map[string]string{
-		"type":     string(filter.FilterOnType),
-		"page":     strconv.Itoa(filter.Page),
-		"per_page": strconv.Itoa(filter.ThingsPerPage),
-		"dir":      string(filter.OrderDirection),
-		"sort":     string(filter.OrderBy),
-		"username": filter.Username,
+		"type":       string(co.filter.FilterOnType),
+		"username":   co.filter.Username,
+		"subscribed": strconv.FormatBool(co.filter.OnlySubscribed),
 	}).
 		SetResult(&things).
-		Get(endPoint)
+		Get(EndPointAuthThings)
 	if err != nil {
 		return nil, err
 	}
 
+	things = sortThings(things, co)
+
 	return things, responseToErr(resp)
+}
+
+func sortThings(things []database.Thing, co clientOpts) []database.Thing {
+	slices.SortFunc(things, func(a, b database.Thing) int {
+		switch co.orderByColumn {
+		case OrderByAddress:
+			return strings.Compare(a.Address, b.Address)
+		case OrderByType:
+			return strings.Compare(string(a.Type), string(b.Type))
+		case OrderByReason:
+			return strings.Compare(a.Reason, b.Reason)
+		case OrderByRemove:
+			return a.Remove.Compare(b.Remove)
+		}
+
+		return 0
+	})
+
+	if co.sortDirection == -1 {
+		slices.Reverse(things)
+	}
+
+	return things
 }
 
 // GetThingByID returns a thing given an ID.

@@ -617,3 +617,15 @@ honnef.co/go/tools v0.0.0-20190523083050-ea95bdfd59fc/go.mod h1:rf3lG4BRIbNafJWh
 honnef.co/go/tools v0.0.1-2019.2.3/go.mod h1:a3bituU0lyd329TUQxRnasdCoJDkEUEAqEt0JzvZhAg=
 sigs.k8s.io/yaml v1.1.0/go.mod h1:UJmg0vDUVViEyp3mgSv9WPwZCDxu4rQW1olrI1uml+o=
 sourcegraph.com/sourcegraph/appdash v0.0.0-20190731080439-ebfcffb1b5c0/go.mod h1:hI742Nqp5OhwiqlzhgfbWU4mW4yO10fP+LoT9WOswdU=
+vimagination.zapto.org/httpembed v1.4.2 h1:2y631GXWtIncjgKLcjdOq+dyKUB6qxTxnVFXrcwQhrQ=
+vimagination.zapto.org/httpembed v1.4.2/go.mod h1:qrtoQ36k/LV6YQa/Et6xRcMRu7eN7UI95UT/eRGOk+s=
+vimagination.zapto.org/httpencoding v1.3.0 h1:BslfiPIiRZCmXVWVPET7qj8zBxQoR+FCJ2ZSzkfXuZY=
+vimagination.zapto.org/httpencoding v1.3.0/go.mod h1:fq9lz+BUGP+dYUSzWTMcXPMnLNWH9x9c4N5x6haH5e8=
+vimagination.zapto.org/javascript v1.7.4 h1:sOgOMydDeqVvgEuUZpNZG0C8sW8g6h4pzu3PrI+EDSE=
+vimagination.zapto.org/javascript v1.7.4/go.mod h1:t1Pj/bA/FDoAXk6/LwH1z357y2KyoPIqWw+sgRKTW0s=
+vimagination.zapto.org/memfs v1.0.0 h1:uOami0c0ZGYiMe7yy2T78xwe39cL4kQXXgrjCqdDN+Y=
+vimagination.zapto.org/memfs v1.0.0/go.mod h1:7nxyPwJQ5H79BQrz2j1mPE4Bx0jo8QUsZfD2sZtFACA=
+vimagination.zapto.org/parser v1.2.3 h1:OxtKZw0slZkt8c9ixfUAAWd6t30UwZerxPJJSyG34z0=
+vimagination.zapto.org/parser v1.2.3/go.mod h1:MxM1MZY6A9AeEx6nahIQ6MJaGZqX80n6Vm3zGVqV9FU=
+vimagination.zapto.org/tsserver v1.3.4 h1:KnwAvMGn0wqnZr1gf/7AxzNzGdNGiuKrpAi1+zTjM4I=
+vimagination.zapto.org/tsserver v1.3.4/go.mod h1:6qtNCvvpiM/xdha40X4Crxp5BPXybpnTKj72u4MzJ9A=

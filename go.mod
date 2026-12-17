@@ -16,6 +16,8 @@ require (
 	github.com/spf13/cobra v1.9.1
 	github.com/wtsi-hgi/go-authserver v1.6.3
 	github.com/wtsi-hgi/graceful v1.2.16
+	vimagination.zapto.org/httpembed v1.4.2
+	vimagination.zapto.org/tsserver v1.3.4
 )
 
 require (
@@ -99,4 +101,8 @@ require (
 	google.golang.org/grpc v1.53.0 // indirect
 	google.golang.org/protobuf v1.36.10 // indirect
 	gopkg.in/src-d/go-errors.v1 v1.0.0 // indirect
+	vimagination.zapto.org/httpencoding v1.3.0 // indirect
+	vimagination.zapto.org/javascript v1.7.4 // indirect
+	vimagination.zapto.org/memfs v1.0.0 // indirect
+	vimagination.zapto.org/parser v1.2.3 // indirect
 )

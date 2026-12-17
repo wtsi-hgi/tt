@@ -28,7 +28,6 @@
 package database
 
 import (
-	"strconv"
 	"time"
 
 	null "github.com/guregu/null/v5"
@@ -45,15 +44,10 @@ const (
 	ErrBadAddress        = Error("Invalid things address")
 	ErrBadDescription    = Error("Invalid things description")
 	ErrBadReason         = Error("Invalid things reason")
-	ErrBadVersion        = Error("Invalid things version")
 	ErrBadName           = Error("Invalid things name")
 	ErrBadRequestSource  = Error("Invalid things request source")
 	ErrBadRemove         = Error("Invalid things remove")
 	ErrBadCreationDate   = Error("Invalid things creation date")
-)
-const (
-	defaultPage    = 1
-	defaultPerPage = 50
 )
 
 type ThingsType string
@@ -106,86 +100,13 @@ func NewThingsType(str string) (ThingsType, error) { //nolint:gocyclo
 	return thingsType, nil
 }
 
-type OrderBy string
-
-const (
-	OrderByAddress OrderBy = "address"
-	OrderByType    OrderBy = "type"
-	OrderByReason  OrderBy = "reason"
-	OrderByRemove  OrderBy = "remove"
-	OrderByVersion OrderBy = "version"
-)
-
-// NewOrderBy converts the given str to an OrderBy, but only if it matches
-// one of the allowed OrderBy* constants. Returns an error if not. Blank str
-// returns the default OrderByRemove.
-func NewOrderBy(str string) (OrderBy, error) {
-	var orderBy OrderBy
-
-	switch OrderBy(str) {
-	case OrderByAddress:
-		orderBy = OrderByAddress
-	case OrderByType:
-		orderBy = OrderByType
-	case OrderByReason:
-		orderBy = OrderByReason
-	case OrderByVersion:
-		orderBy = OrderByVersion
-	case "", OrderByRemove:
-		orderBy = OrderByRemove
-	default:
-		return "", ErrBadOrderBy
-	}
-
-	return orderBy, nil
-}
-
-type OrderDirection string
-
-const (
-	OrderAsc  OrderDirection = "ASC"
-	OrderDesc OrderDirection = "DESC"
-)
-
-// NewOrderDirection converts the given str to an OrderDirection, but only if it
-// matches one of the allowed OrderDirection* constants. Returns an error if
-// not. Blank str returns the default OrderAsc.
-func NewOrderDirection(str string) (OrderDirection, error) {
-	var orderDir OrderDirection
-
-	switch OrderDirection(str) {
-	case "", OrderAsc:
-		orderDir = OrderAsc
-	case OrderDesc:
-		orderDir = OrderDesc
-	default:
-		return "", ErrBadOrderDirection
-	}
-
-	return orderDir, nil
-}
-
 // GetThingsParams, when default value and provided to GetThings(), will get
 // all things. Optionally set any of the values to filter, order or get a
 // certain page of results.
 type GetThingsParams struct {
 	FilterOnType   ThingsType
-	OrderBy        OrderBy        // defaults to OrderByRemove
-	OrderDirection OrderDirection // defaults to OrderAsc
-	Page           int            // treated as 0 if ThingsPerPage is < 1
-	ThingsPerPage  int            // treated as infinite if Page is < 1
 	Username       string
 	OnlySubscribed bool
-}
-
-// GetThingsResult is the type returned by GetThings(). The Things property will
-// contain the retrieved results. The LastPage property will tell you the last
-// value of Page in your GetThingsParams that would return any Things given the
-// same GetThingsParams.ThingsPerPage. If Page or GetThingsParams is 0, LastPage
-// will always be 0.
-type GetThingsResult struct {
-	Things   []Thing
-	LastPage int
 }
 
 type User struct {
@@ -234,10 +155,6 @@ func ValidateCreateThingsParams(thing CreateThingParams) error { //nolint:gocycl
 		return ErrBadRemove
 	}
 
-	if thing.Version == "" {
-		return ErrBadVersion
-	}
-
 	if thing.Name == "" {
 		return ErrBadName
 	}
@@ -246,7 +163,8 @@ func ValidateCreateThingsParams(thing CreateThingParams) error { //nolint:gocycl
 		return ErrBadRequestSource
 	}
 
-	if time.Now().Before(thing.CreationDate.Time) {
+	removalDate := thing.Remove
+	if removalDate.Before(thing.CreationDate.Time) {
 		return ErrBadCreationDate
 	}
 
@@ -345,40 +263,18 @@ type NewSubscriptionParams struct {
 
 // NewGetThingsParams returns a new filter of type GetThingsParams with provided filters, after
 // validating the filter types.
-func NewGetThingsParams(typ, orderBy, dir, page, perPage, username string, sub bool) (GetThingsParams, error) {
+func NewGetThingsParams(typ, username string, sub bool) (GetThingsParams, error) {
 	var filter GetThingsParams
 
-	OrderByTemp, err := NewOrderBy(orderBy)
+	tempFilterType, err := NewThingsType(typ)
 	if err != nil {
 		return filter, err
 	}
 
-	filter.OrderBy = OrderByTemp
+	filter.FilterOnType = tempFilterType
 
-	filter.OrderDirection, err = NewOrderDirection(dir)
-	if err != nil {
-		return filter, err
-	}
-
-	filter.FilterOnType, err = NewThingsType(typ)
-	if err != nil {
-		return filter, err
-	}
-
-	filter.Page = atoiWithDefault(page, defaultPage)
-	filter.ThingsPerPage = atoiWithDefault(perPage, defaultPerPage)
 	filter.Username = username
 	filter.OnlySubscribed = sub
 
 	return filter, nil
-}
-
-func atoiWithDefault(text string, defaultVal int) int {
-	num, err := strconv.Atoi(text)
-
-	if err != nil || num < 1 {
-		return defaultVal
-	}
-
-	return num
 }

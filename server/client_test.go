@@ -39,7 +39,10 @@ import (
 )
 
 func TestClient(t *testing.T) {
+	serverCert, serverKey, err := gas.CreateTestCert(t)
 	Convey("Given a started Server and connected Client", t, func() {
+		So(err, ShouldBeNil)
+
 		home := os.Getenv("XDG_STATE_HOME")
 
 		Reset(func() { t.Setenv("XDG_STATE_HOME", home) })
@@ -47,9 +50,6 @@ func TestClient(t *testing.T) {
 		fakeDir := t.TempDir()
 
 		t.Setenv("XDG_STATE_HOME", fakeDir)
-
-		serverCert, serverKey, err := gas.CreateTestCert(t)
-		So(err, ShouldBeNil)
 
 		mdb := newTestDB(t)
 		So(mdb.Reset(), ShouldBeNil)
@@ -145,18 +145,8 @@ func TestClient(t *testing.T) {
 
 			So(count, ShouldEqual, 2)
 
-			// Get irods post and verify deletion time automated without creation date.
-			filter := &database.GetThingsParams{
-				FilterOnType:   database.ThingsTypeIrods,
-				OrderBy:        database.OrderByType,
-				OrderDirection: database.OrderAsc,
-				Page:           1,
-				ThingsPerPage:  1,
-				Username:       userName,
-				OnlySubscribed: false,
-			}
-
-			things, err := client.GetThings(filter)
+			things, err := client.GetThings(ClientUsername(userName), ClientFilterByType(database.ThingsTypeIrods),
+				ClientOrderDir(-1), ClientSortBy("address"))
 			So(err, ShouldBeNil)
 			So(len(things), ShouldEqual, 1)
 			So(things[0].Remove, ShouldHappenOnOrBetween, deleteTimeBefore, deleteTimeAfter)
@@ -168,18 +158,8 @@ func TestClient(t *testing.T) {
 				Email: userName + s.DefaultEmailDomain,
 			}), ShouldResemble, *thingPost)
 
-			// Get s3 post and verify deletion time automated with creation date.
-			filter = &database.GetThingsParams{
-				FilterOnType:   database.ThingsTypeS3,
-				OrderBy:        database.OrderByType,
-				OrderDirection: database.OrderAsc,
-				Page:           1,
-				ThingsPerPage:  1,
-				Username:       userName,
-				OnlySubscribed: false,
-			}
-
-			things, err = client.GetThings(filter)
+			things, err = client.GetThings(ClientUsername(userName), ClientFilterByType(database.ThingsTypeS3),
+				ClientOrderDir(1), ClientSortBy("type"))
 			So(err, ShouldBeNil)
 			So(len(things), ShouldEqual, 1)
 			So(things[0].Remove, ShouldEqual, things[0].CreationDate.ValueOrZero().Add(fiveYear))
@@ -193,18 +173,7 @@ func TestClient(t *testing.T) {
 				Email: userName + s.DefaultEmailDomain,
 			}), ShouldResemble, *thingTwoPost)
 
-			// Getting both with no Type filter.
-			filter = &database.GetThingsParams{
-				FilterOnType:   database.ThingsTypeNil,
-				OrderBy:        database.OrderByType,
-				OrderDirection: database.OrderAsc,
-				Page:           1,
-				ThingsPerPage:  2,
-				Username:       userName,
-				OnlySubscribed: false,
-			}
-
-			things, err = client.GetThings(filter)
+			things, err = client.GetThings(ClientUsername(userName))
 			So(err, ShouldBeNil)
 			So(len(things), ShouldEqual, 2)
 
@@ -222,18 +191,7 @@ func TestClient(t *testing.T) {
 				Email: userName + s.DefaultEmailDomain,
 			}), ShouldResemble, *thingTwoPost)
 
-			// Get with just ID
-			filter = &database.GetThingsParams{
-				FilterOnType:   database.ThingsTypeNil,
-				OrderBy:        database.OrderByType,
-				OrderDirection: database.OrderAsc,
-				Page:           1,
-				ThingsPerPage:  2,
-				Username:       userName,
-				OnlySubscribed: false,
-			}
-
-			things, err = client.GetThings(filter)
+			things, err = client.GetThings(ClientUsername(userName))
 			So(err, ShouldBeNil)
 			So(len(things), ShouldEqual, 2)
 
@@ -260,7 +218,7 @@ func TestClient(t *testing.T) {
 				err = client.Subscribe(&database.NewSubscriptionParams{Username: userPost.Name, ThingID: things[1].ID})
 				So(err, ShouldBeNil)
 
-				subscribedThings, err := client.GetThings(&database.GetThingsParams{OnlySubscribed: true, Username: userPost.Name})
+				subscribedThings, err := client.GetThings(ClientUsername(userPost.Name), ClientOnlySub())
 				So(err, ShouldBeNil)
 				So(len(subscribedThings), ShouldEqual, 2)
 				So(subscribedThings[0].ID, ShouldEqual, things[0].ID)
@@ -288,7 +246,7 @@ func TestClient(t *testing.T) {
 				Convey("You can unsubscribe to a thing", func() {
 					err := client.Unsubscribe(&database.NewSubscriptionParams{Username: userPost.Name, ThingID: things[0].ID})
 					So(err, ShouldBeNil)
-					subscribedThings, err := client.GetThings(&database.GetThingsParams{OnlySubscribed: true, Username: userPost.Name})
+					subscribedThings, err := client.GetThings(ClientUsername(userPost.Name), ClientOnlySub())
 
 					So(err, ShouldBeNil)
 					So(len(subscribedThings), ShouldEqual, 1)

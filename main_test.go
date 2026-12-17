@@ -476,11 +476,8 @@ func TestCreateGet(t *testing.T) {
 		Convey("You can Get a Thing with filtering", func() {
 			args := []string{"get", "--url", s.url, "--cert", s.cert} //nolint:prealloc
 			args = append(args, createFlags(map[string]string{
-				"type":     "s3",
-				"orderBy":  "address",
-				"orderDir": "ASC",
-				"page":     "1",
-				"perPage":  "10",
+				"type":    "s3",
+				"orderBy": "address",
 			})...)
 
 			ec, out = runBinary(t, args...)
@@ -491,11 +488,8 @@ func TestCreateGet(t *testing.T) {
 
 			args = []string{"get", "--url", s.url, "--cert", s.cert} //nolint:prealloc
 			args = append(args, createFlags(map[string]string{
-				"type":     "irods",
-				"orderBy":  "address",
-				"orderDir": "ASC",
-				"page":     "1",
-				"perPage":  "10",
+				"type":    "irods",
+				"orderBy": "address",
 			})...)
 
 			ec, outc := runBinary(t, args...)
