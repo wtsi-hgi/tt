@@ -319,7 +319,7 @@ func (c *Client) GetUserByID(id uint32) (*database.User, error) {
 
 // GetThings gets optionally filtered Things from the database.
 func (c *Client) GetThings(opts ...ClientOpt) ([]database.Thing, error) {
-	var co clientOpts
+	co := clientOpts{sortDirection: 1}
 
 	things := []database.Thing{}
 

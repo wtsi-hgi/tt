@@ -511,15 +511,6 @@ func TestWebServerWithCookie(t *testing.T) {
 			actual := testEndpoint(s, "GET", EndPointAuthThings, cookie)
 			So(strings.Count(actual, "\"ID\":"), ShouldEqual, 10)
 
-			// actual = testEndpoint(s, "GET", EndPointAuthThings+"?dir=DESC", cookie)
-			// So(strings.Count(actual, "\"ID\":"), ShouldEqual, 10)
-
-			// code := testEndpointCode(s, "GET", EndPointAuthThings+"?dir=BAD", "", cookie)
-			// So(code, ShouldEqual, http.StatusBadRequest)
-
-			// code = testEndpointCode(s, "GET", EndPointAuthThings+"?sort=bad", "", cookie)
-			// So(code, ShouldEqual, http.StatusBadRequest)
-
 			Convey("You have been created as a user", func() {
 				count, err := mdb.CountTableRows("users")
 				So(err, ShouldBeNil)
