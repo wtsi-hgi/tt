@@ -38,7 +38,9 @@ type Thing = {
 };
 const stringSort = new Intl.Collator().compare;
 
-const username = await fetch("/rest/v1/auth/username").then(resp => resp.json());
+const username = await fetch("/rest/v1/auth/username").then((resp) =>
+  resp.json(),
+);
 
 class DataController {
   #fns: ((data: Thing[]) => void)[] = [];
@@ -48,8 +50,10 @@ class DataController {
     fetch("/rest/v1/auth/things", { headers: { Accept: "application/json" } })
       .then((resp) => resp.json())
       .then((data: Thing[]) => {
-       this.#data = Array.from(
-          new Map([...data, ...this.#data].map((thing) => [thing.ID, thing])).values(),
+        this.#data = Array.from(
+          new Map(
+            [...data, ...this.#data].map((thing) => [thing.ID, thing]),
+          ).values(),
         );
         this.update();
       });
@@ -71,8 +75,8 @@ class DataController {
 
   update() {
     for (const thing of this.#data) {
-        thing.Owner = thing.CreatorName === username;
-        thing.Subscribed  = (thing.CreatorName === username )|| thing.Subscribed ;  
+      thing.Owner = thing.CreatorName === username;
+      thing.Subscribed = thing.CreatorName === username || thing.Subscribed;
     }
 
     for (const fn of this.#fns) {
@@ -92,7 +96,6 @@ const formatDate = (iso?: string | null): string => {
     year: "numeric",
   });
 };
-
 
 const createTable = (
   type: string,
@@ -149,7 +152,7 @@ const createTable = (
                           this.innerText = row.Subscribed
                             ? "Unsubscribe"
                             : "Subscribe";
-                            update();
+                          update();
                         });
                       },
                     },
@@ -165,19 +168,32 @@ const createTable = (
     data = d;
     update();
   });
-  const entryBox = function (id: string, l: string,placeholder=l, type = "text") {
-    return [label({ for: id }, l), input({ type, id: id, name: id , placeholder: placeholder}), br()];
+  const entryBox = function (
+    id: string,
+    l: string,
+    placeholder = l,
+    type = "text",
+  ) {
+    return [
+      label({ for: id }, l),
+      input({ type, id: id, name: id, placeholder: placeholder }),
+      br(),
+    ];
   };
 
-let current: HTMLLIElement;
-const selectFilterDir = (self: HTMLLIElement, sortdir: number, id:keyof Thing) => {
-  sortDir = sortdir;
-  sort = id;
-  update();
-  current?.classList.remove("selected");
-  current = self;
-  self.classList.add("selected");
-};
+  let current: HTMLLIElement;
+  const selectFilterDir = (
+    self: HTMLLIElement,
+    sortdir: number,
+    id: keyof Thing,
+  ) => {
+    sortDir = sortdir;
+    sort = id;
+    update();
+    current?.classList.remove("selected");
+    current = self;
+    self.classList.add("selected");
+  };
 
   const headerTags = function (id: keyof Thing, columnName: string) {
     return [
@@ -186,9 +202,9 @@ const selectFilterDir = (self: HTMLLIElement, sortdir: number, id:keyof Thing) =
         button(
           {
             click: function (this: HTMLLIElement) {
-          selectFilterDir(this, 1,id);
-        },
-      
+              selectFilterDir(this, 1, id);
+            },
+
             class: "arrow up",
           },
           "",
@@ -196,8 +212,8 @@ const selectFilterDir = (self: HTMLLIElement, sortdir: number, id:keyof Thing) =
         button(
           {
             click: function (this: HTMLLIElement) {
-          selectFilterDir(this, -1,id);
-        },
+              selectFilterDir(this, -1, id);
+            },
             class: "arrow down",
           },
           "",
@@ -257,11 +273,19 @@ const selectFilterDir = (self: HTMLLIElement, sortdir: number, id:keyof Thing) =
               },
               [
                 input({ type: "hidden", name: "Type", value: type }),
-                entryBox("Name", "Name", "Name of "+ type),
-                entryBox("Address", "Address", "Location of "+type),
-                entryBox("Reason", "Reason", "Reason for "+type),
-                entryBox("Description", "Description", "Description of "+ type),
-                entryBox("RequestSource", "Request Source", "eg: Jira ticket link"),
+                entryBox("Name", "Name", "Name of " + type),
+                entryBox("Address", "Address", "Location of " + type),
+                entryBox("Reason", "Reason", "Reason for " + type),
+                entryBox(
+                  "Description",
+                  "Description",
+                  "Description of " + type,
+                ),
+                entryBox(
+                  "RequestSource",
+                  "Request Source",
+                  "eg: Jira ticket link",
+                ),
                 entryBox("CreationDate", "Creation Date", "", "date"),
                 entryBox("Remove", "Remove", "", "date"),
                 Object.entries(columns).map(([label, id]) =>
