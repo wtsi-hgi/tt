@@ -165,8 +165,8 @@ const createTable = (
     data = d;
     update();
   });
-  const entryBox = function (id: string, l: string, type = "text") {
-    return [label({ for: id }, l), input({ type, id: id, name: id }), br()];
+  const entryBox = function (id: string, l: string,placeholder=id, type = "text") {
+    return [label({ for: id }, l), input({ type, id: id, name: id , placeholder: placeholder}), br()];
   };
 
 let current: HTMLLIElement;
@@ -257,13 +257,13 @@ const selectFilterDir = (self: HTMLLIElement, sortdir: number, id:keyof Thing) =
               },
               [
                 input({ type: "hidden", name: "Type", value: type }),
-                entryBox("Name", "Name"),
-                entryBox("Address", "Address"),
-                entryBox("Reason", "Reason"),
-                entryBox("Description", "Description"),
-                entryBox("RequestSource", "Request Source"),
-                entryBox("CreationDate", "Creation Date", "date"),
-                entryBox("Remove", "Remove", "date"),
+                entryBox("Name", "Name", "Name of "+ type),
+                entryBox("Address", "Address", "Location of "+type),
+                entryBox("Reason", "Reason", "Reason for "+type),
+                entryBox("Description", "Description", "Description of "+ type),
+                entryBox("RequestSource", "Request Source", "eg: Jira ticket link"),
+                entryBox("CreationDate", "Creation Date", "", "date"),
+                entryBox("Remove", "Remove", "", "date"),
                 Object.entries(columns).map(([label, id]) =>
                   entryBox(id, label),
                 ),
