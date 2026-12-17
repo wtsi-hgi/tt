@@ -54,7 +54,7 @@ You can add optional filtering:
 The --type flag will retrieve all Things of the specified type.
 The --orderBy flag will order the Things returned by the provided field.
 The --descending can be set to true to return Things ordered by descending. By 
-default, this will be set to False.
+default, this will be set to False and the Things will return in ascending order.
 
 The --user flag takes a username in order to retrieve information regarding
 ownership and subscriptions for each item. This will default to the current CLI
@@ -62,7 +62,7 @@ user.
 The --subFilter flag takes true or false depending on whether or not you would 
 like to only see your subscriptions. 
 
-This command is usable by anyone. `,
+This command is usable by anyone.`,
 
 	RunE: func(cmd *cobra.Command, args []string) error { //nolint: revive
 		var url, cert, typ, orderBy, user string

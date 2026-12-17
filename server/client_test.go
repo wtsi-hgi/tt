@@ -145,7 +145,8 @@ func TestClient(t *testing.T) {
 
 			So(count, ShouldEqual, 2)
 
-			things, err := client.GetThings(ClientUsername(userName), ClientFilterByType(database.ThingsTypeIrods))
+			things, err := client.GetThings(ClientUsername(userName), ClientFilterByType(database.ThingsTypeIrods),
+				ClientOrderDir(-1), ClientSortBy("address"))
 			So(err, ShouldBeNil)
 			So(len(things), ShouldEqual, 1)
 			So(things[0].Remove, ShouldHappenOnOrBetween, deleteTimeBefore, deleteTimeAfter)
@@ -157,7 +158,8 @@ func TestClient(t *testing.T) {
 				Email: userName + s.DefaultEmailDomain,
 			}), ShouldResemble, *thingPost)
 
-			things, err = client.GetThings(ClientUsername(userName), ClientFilterByType(database.ThingsTypeS3))
+			things, err = client.GetThings(ClientUsername(userName), ClientFilterByType(database.ThingsTypeS3),
+				ClientOrderDir(1), ClientSortBy("type"))
 			So(err, ShouldBeNil)
 			So(len(things), ShouldEqual, 1)
 			So(things[0].Remove, ShouldEqual, things[0].CreationDate.ValueOrZero().Add(fiveYear))

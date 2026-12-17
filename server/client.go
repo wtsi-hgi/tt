@@ -142,6 +142,8 @@ type Client struct {
 	jwt  string
 }
 
+// ThingWithSubscriberDetails contains a Thing, the user who created it and a list of
+// the database users who are subscribed to it.
 type ThingWithSubscriberDetails struct {
 	database.Thing
 	Subscribers []database.User
@@ -317,7 +319,8 @@ func (c *Client) GetUserByID(id uint32) (*database.User, error) {
 	return user, responseToErr(resp)
 }
 
-// GetThings gets optionally filtered Things from the database.
+// GetThings retrieves Things from the database. This can be optionally filtered or ordered using the
+// ClientOpts methods.
 func (c *Client) GetThings(opts ...ClientOpt) ([]database.Thing, error) {
 	co := clientOpts{sortDirection: 1}
 
