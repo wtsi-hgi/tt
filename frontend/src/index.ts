@@ -165,7 +165,7 @@ const createTable = (
     data = d;
     update();
   });
-  const entryBox = function (id: string, l: string,placeholder=id, type = "text") {
+  const entryBox = function (id: string, l: string,placeholder=l, type = "text") {
     return [label({ for: id }, l), input({ type, id: id, name: id , placeholder: placeholder}), br()];
   };
 
